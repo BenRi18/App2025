@@ -5,6 +5,7 @@
 import React from "react";
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import JobBackdrop from "./JobBackdrop";
 import { BACKDROPS, BACKDROP_CATEGORIES, getBackdrop } from "../constants/backdrops";
 import { COLORS, SPACING, RADIUS } from "../theme";
 
@@ -33,14 +34,15 @@ export default function BackdropPicker({ value, onChange }) {
 
   return (
     <View>
-      {/* Live preview of the current choice */}
-      <View style={[styles.preview, { backgroundColor: current.bg }]}>
-        <Text style={[styles.previewEyebrow, { color: current.muted }]}>Hiring · your town</Text>
-        <Text style={[styles.previewTitle, { color: current.ink }]} numberOfLines={1}>
-          Your job title
-        </Text>
-        <View style={[styles.previewStrip, { backgroundColor: current.accent }]} />
-      </View>
+      {/* Live preview — the real renderer, so this is exactly what candidates see */}
+      <JobBackdrop backdropId={current.id} width={340} height={96} style={styles.preview}>
+        <View style={styles.previewInner}>
+          <Text style={[styles.previewEyebrow, { color: current.muted }]}>Hiring · your town</Text>
+          <Text style={[styles.previewTitle, { color: current.ink }]} numberOfLines={1}>
+            Your job title
+          </Text>
+        </View>
+      </JobBackdrop>
       <Text style={styles.currentName}>{current.name}</Text>
 
       {BACKDROP_CATEGORIES.map(cat => (
@@ -66,15 +68,13 @@ export default function BackdropPicker({ value, onChange }) {
 
 const styles = StyleSheet.create({
   preview: {
-    height:       84,
-    borderRadius: RADIUS.md,
-    padding:      SPACING.md,
-    overflow:     "hidden",
-    justifyContent: "center",
+    height:         96,
+    borderRadius:   RADIUS.md,
+    justifyContent: "flex-end",
   },
+  previewInner: { padding: SPACING.md, paddingBottom: SPACING.sm + 6 },
   previewEyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.4, textTransform: "uppercase" },
   previewTitle:   { fontSize: 20, fontWeight: "900", letterSpacing: -0.4, marginTop: 4 },
-  previewStrip:   { position: "absolute", left: 0, right: 0, bottom: 0, height: 8 },
   currentName:    { fontSize: 12.5, fontWeight: "700", color: COLORS.textSecondary, marginTop: 6, marginBottom: SPACING.sm },
 
   group:      { marginBottom: SPACING.md },

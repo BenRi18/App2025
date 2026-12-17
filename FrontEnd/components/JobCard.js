@@ -24,7 +24,7 @@ export default function JobCard({ item }) {
     <View style={styles.card}>
 
       {/* Backdrop header — the business's chosen world */}
-      <JobBackdrop backdropId={bd.id} width={340} height={150} style={styles.header}>
+      <JobBackdrop backdropId={bd.id} width={360} height={176} style={styles.header}>
         <View style={styles.headerInner}>
           <View style={styles.topRow}>
             <Text style={[styles.eyebrow, { color: bd.muted }]}>
@@ -132,8 +132,9 @@ const styles = StyleSheet.create({
     overflow:        "hidden",
     ...SHADOWS.lg,
   },
-  header:      { width: "100%", minHeight: 150 },
-  headerInner: { padding: SPACING.lg, paddingBottom: SPACING.md },
+  header:      { width: "100%", height: 176, justifyContent: "flex-end" },
+  // Content sits at the BOTTOM of the photo, where the scrim is darkest.
+  headerInner: { padding: SPACING.lg, paddingBottom: SPACING.md + 6 },
   body:        { paddingHorizontal: SPACING.lg, paddingTop: SPACING.md, flex: 1 },
 
   topRow: {
@@ -157,6 +158,10 @@ const styles = StyleSheet.create({
     fontSize:      26,
     fontWeight:    "900",
     letterSpacing: -0.5,
+    // Legibility insurance on top of the scrim, for brighter photographs
+    textShadowColor:  "rgba(0,0,0,0.45)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 6,
     lineHeight:    31,
     marginTop:     SPACING.sm,
   },
