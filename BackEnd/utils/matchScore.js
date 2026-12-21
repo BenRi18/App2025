@@ -11,15 +11,28 @@
 
 import { traitCompatibility, inferArchetype, resolveListingTarget } from "./traitMatch.js";
 import { buildRoleProfile } from "../config/listingQuestions.js";
+import { shiftScore, languageScore, sharedLanguages } from "./fitSignals.js";
 
 // ─── Weights (tweak freely, must sum to 100) ─────────────────────────────────
+//
+// `shifts` and `languages` were carved out of the existing weights rather than
+// added on top. Both are hard constraints in practice — someone who can only
+// work weekends genuinely cannot take a weekday role, however well their
+// personality fits — so they earn real weight.
+//
+// `learned` is deliberately still small. Pushing revealed preference higher
+// narrows the deck fast, and in a market the size of Lanzarote the inventory
+// can't support a tight filter: the user stops seeing the reception job they
+// would actually have taken.
 const WEIGHTS = {
-  traits:    35,   // lifestyle/personality fit (questionnaire) — the headline signal
-  jobType:   12,
-  industry:  13,
-  location:  20,
-  freshness:  8,
-  learned:   12,   // what the user actually swipes on (revealed preference)
+  traits:    30,   // lifestyle/personality fit (questionnaire) — the headline signal
+  jobType:   10,
+  industry:  10,
+  location:  17,
+  freshness:  6,
+  learned:   10,   // what the user actually swipes on (revealed preference)
+  shifts:    10,   // days/times they can work vs when the role needs cover
+  languages:  7,   // languages the role requires vs languages they speak
 };
 
 // Industry keyword dictionary. Maps a canonical industry to words commonly
@@ -254,13 +267,54 @@ function learnedScore(user, jobListing) {
  */
 export function matchReasons(parts, breakdown) {
   const out = [];
-  if (parts.traits    >= 0.75) out.push({ icon: "sparkles",         text: "Fits your personality" });
-  if (parts.location  >= 0.8)  out.push({ icon: "location",         text: breakdown.distance_km != null && breakdown.distance_km < 1 ? "Right nearby" : "Close to you" });
-  if (parts.jobType   >= 0.9)  out.push({ icon: "time",             text: "Your kind of hours" });
-  if (parts.industry  >= 0.85) out.push({ icon: "briefcase",        text: "Your industry" });
-  if (parts.learned   >= 0.7)  out.push({ icon: "trending-up",      text: "Like jobs you've liked" });
-  if (parts.freshness >= 0.9)  out.push({ icon: "flash",            text: "Just posted" });
+  if (parts.traits    >= 0.75) out.push({ icon: "sparkles",    text: "Fits your personality" });
+  if (parts.shifts    >= 0.99) out.push({ icon: "calendar",    text: "Fits your availability" });
+  if (parts.location  >= 0.8)  out.push({ icon: "location",    text: breakdown.distance_km != null && breakdown.distance_km < 1 ? "Right nearby" : "Close to you" });
+  if (parts.languages >= 0.99 && breakdown.shared_languages?.length)
+                               out.push({ icon: "chatbubbles", text: "You speak what they need" });
+  if (parts.jobType   >= 0.9)  out.push({ icon: "time",        text: "Your kind of hours" });
+  if (parts.industry  >= 0.85) out.push({ icon: "briefcase",   text: "Your industry" });
+  if (parts.learned   >= 0.7)  out.push({ icon: "trending-up", text: "Like jobs you've liked" });
+  if (parts.freshness >= 0.9)  out.push({ icon: "flash",       text: "Just posted" });
   return out.slice(0, 3);
+}
+
+/**
+ * The long form behind the chips, for the "why am I seeing this" panel.
+ *
+ * Every weighted signal appears, including the weak ones — the panel is only
+ * honest if it also shows what counted against the card. `share` is the
+ * percentage of the final score this signal contributed, which is the number
+ * that actually answers the question.
+ */
+const SIGNAL_LABELS = {
+  traits:    { label: "Personality fit",  icon: "sparkles" },
+  shifts:    { label: "Your availability", icon: "calendar" },
+  location:  { label: "Distance",          icon: "location" },
+  languages: { label: "Languages",         icon: "chatbubbles" },
+  jobType:   { label: "Hours",             icon: "time" },
+  industry:  { label: "Industry",          icon: "briefcase" },
+  learned:   { label: "Your swipe history", icon: "trending-up" },
+  freshness: { label: "Recently posted",   icon: "flash" },
+};
+
+export function explainMatch(parts, breakdown, total) {
+  const rows = Object.entries(WEIGHTS).map(([key, weight]) => {
+    const points = (parts[key] ?? 0) * weight;
+    return {
+      key,
+      label:  SIGNAL_LABELS[key]?.label ?? key,
+      icon:   SIGNAL_LABELS[key]?.icon  ?? "ellipse",
+      // 0..1 — how well this one signal scored
+      strength: Math.round((parts[key] ?? 0) * 100) / 100,
+      // how many of the 100 available points it actually contributed
+      points: Math.round(points),
+      max:    weight,
+      share:  total > 0 ? Math.round((points / total) * 100) : 0,
+    };
+  });
+  rows.sort((a, b) => b.points - a.points);
+  return rows;
 }
 
 export function scoreBusinessForUser(user, business, jobListing, liveCoords) {
@@ -276,6 +330,8 @@ export function scoreBusinessForUser(user, business, jobListing, liveCoords) {
     industry:  industryScore(user, business, jobListing),
     freshness: freshnessScore(jobListing, business),
     learned:   learnedScore(user, jobListing),
+    shifts:    shiftScore(user, jobListing),
+    languages: languageScore(user, jobListing),
   };
   const loc = locationScore(user, business, jobListing, liveCoords);
   parts.location = loc.score;
@@ -283,13 +339,20 @@ export function scoreBusinessForUser(user, business, jobListing, liveCoords) {
   let total = 0;
   const breakdown = {};
   for (const [key, weight] of Object.entries(WEIGHTS)) {
-    const pts = parts[key] * weight;
+    const pts = (parts[key] ?? 0) * weight;
     breakdown[key] = Math.round(pts);
     total += pts;
   }
-  breakdown.distance_km = loc.km;   // null when no coordinates are known
+  breakdown.distance_km       = loc.km;   // null when no coordinates are known
+  breakdown.shared_languages  = sharedLanguages(user, jobListing);
 
-  return { total: Math.round(total), breakdown, reasons: matchReasons(parts, breakdown) };
+  const rounded = Math.round(total);
+  return {
+    total:     rounded,
+    breakdown,
+    reasons:   matchReasons(parts, breakdown),
+    explain:   explainMatch(parts, breakdown, total),
+  };
 }
 
 /**
@@ -313,8 +376,15 @@ export function rankBusinessesForUser(user, businesses, liveCoords) {
 
   return businesses
     .map((b) => {
-      const { total, breakdown, reasons } = scoreBusinessForUser(user, b, b.job_listing, liveCoords);
-      return { ...b, match_score: total, match_breakdown: breakdown, match_reasons: reasons };
+      const { total, breakdown, reasons, explain } =
+        scoreBusinessForUser(user, b, b.job_listing, liveCoords);
+      return {
+        ...b,
+        match_score:     total,
+        match_breakdown: breakdown,
+        match_reasons:   reasons,
+        match_explain:   explain,   // powers the "why am I seeing this" panel
+      };
     })
     .sort((a, b) =>
       b.match_score !== a.match_score

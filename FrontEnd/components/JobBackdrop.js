@@ -29,21 +29,17 @@ const OPACITY = 0.08;
 const SCRIM_BANDS = [0.10, 0.22, 0.38, 0.54, 0.68];
 
 // Photo mode needs more vertical room than the motif did — the title sits at
-// the bottom and the image needs space above it to actually read.
+// the bottom and the image needs space above it to actually read. Applied only
+// to card-sized backdrops: pickers render thumbnails through this same
+// component, and forcing 176px on those would blow the grid apart.
 const PHOTO_MIN_HEIGHT = 176;
+const CARD_HEIGHT_FLOOR = 120;
 
 function Scrim({ tint }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {SCRIM_BANDS.map((opacity, i) => (
-        <View
-          key={i}
-          style={{
-            flex: 1,
-            backgroundColor: tint,
-            opacity,
-          }}
-        />
+        <View key={i} style={{ flex: 1, backgroundColor: tint, opacity }} />
       ))}
     </View>
   );
@@ -97,11 +93,22 @@ export default function JobBackdrop({ backdropId, width = 400, height = 150, chi
   );
 
   if (source) {
+    // A card-sized backdrop gets the taller photo layout; a thumbnail keeps
+    // whatever size its caller asked for.
+    const isCard = height >= CARD_HEIGHT_FLOOR;
     return (
       // The photo-mode overrides come AFTER `style` on purpose: callers that
       // still pass the old 150px header height get the taller photo layout
       // without needing an edit of their own.
-      <View style={[styles.wrap, { backgroundColor: bd.bg }, style, styles.photoWrap]}>
+      <View
+        style={[
+          styles.wrap,
+          { backgroundColor: bd.bg },
+          style,
+          styles.photoAlign,
+          isCard && { minHeight: PHOTO_MIN_HEIGHT },
+        ]}
+      >
         <ImageBackground
           source={source}
           resizeMode="cover"
@@ -127,8 +134,8 @@ export default function JobBackdrop({ backdropId, width = 400, height = 150, chi
 }
 
 const styles = StyleSheet.create({
-  wrap:      { overflow: "hidden", justifyContent: "flex-start" },
+  wrap:       { overflow: "hidden", justifyContent: "flex-start" },
   // Title drops to the bottom of the frame, where the scrim is darkest.
-  photoWrap: { justifyContent: "flex-end", minHeight: PHOTO_MIN_HEIGHT },
-  strip:     { position: "absolute", left: 0, right: 0, bottom: 0, height: 12 },
+  photoAlign: { justifyContent: "flex-end" },
+  strip:      { position: "absolute", left: 0, right: 0, bottom: 0, height: 12 },
 });

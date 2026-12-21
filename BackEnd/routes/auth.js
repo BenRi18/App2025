@@ -102,6 +102,10 @@ const VALID_EXPERIENCE   = ["no-experience", "some-experience", "experienced", "
 const VALID_AVAILABILITY = ["immediately", "within-a-week", "within-a-month", "not-sure"];
 const VALID_TRAVEL       = ["5km", "10km", "25km", "any"];
 const VALID_JOB_TYPES    = ["full-time", "part-time", "casual"];
+// Shift pattern vocabulary — must stay in step with utils/fitSignals.js.
+// Group words ("weekends") are accepted here and expanded at scoring time.
+const VALID_DAYS         = ["mon","tue","wed","thu","fri","sat","sun","weekdays","weekends","any"];
+const VALID_TIMES        = ["morning","afternoon","evening","night"];
 const VALID_INDUSTRIES   = [
   "hospitality", "retail", "logistics", "healthcare", "admin",
   "construction", "tech", "education", "finance", "security",
@@ -617,6 +621,72 @@ router.put(
 
     body("description").optional({ nullable: true, checkFalsy: true }).trim()
       .isLength({ max: 500 }).withMessage("Description must be under 500 characters"),
+
+    // ── Professional profile ──────────────────────────────────────────────────
+    // These five have been on the User model and read by routes/matches.js all
+    // along, but no route could ever write them. They were dead fields.
+    body("bio").optional({ nullable: true, checkFalsy: true }).trim()
+      .isLength({ max: 600 }).withMessage("Bio must be under 600 characters"),
+
+    body("education").optional({ nullable: true, checkFalsy: true }).trim()
+      .isLength({ max: 300 }).withMessage("Education must be under 300 characters"),
+
+    body("skills").optional({ nullable: true }).isArray({ max: 30 })
+      .withMessage("Skills must be a list of at most 30")
+      .custom((arr) => (arr ?? []).every((s) => typeof s === "string" && s.length <= 60))
+      .withMessage("Each skill must be text under 60 characters"),
+
+    body("languages").optional({ nullable: true }).isArray({ max: 15 })
+      .withMessage("Languages must be a list of at most 15")
+      .custom((arr) => (arr ?? []).every((s) => typeof s === "string" && s.length <= 40))
+      .withMessage("Each language must be text under 40 characters"),
+
+    body("work_history").optional({ nullable: true }).isArray({ max: 20 })
+      .withMessage("Work history must be a list of at most 20")
+      .custom((arr) => (arr ?? []).every(
+        (w) => w && typeof w === "object" && typeof w.title === "string" && w.title.length <= 150
+      ))
+      .withMessage("Each work history entry needs a title under 150 characters"),
+
+    // ── Shift pattern ─────────────────────────────────────────────────────────
+    body("shift_pattern").optional({ nullable: true }).isObject()
+      .withMessage("Shift pattern must be an object"),
+    body("shift_pattern.days").optional({ nullable: true }).isArray({ max: 7 })
+      .withMessage("Days must be a list of at most 7")
+      .custom((arr) => (arr ?? []).every((d) => VALID_DAYS.includes(String(d).toLowerCase())))
+      .withMessage("Invalid day"),
+    body("shift_pattern.times").optional({ nullable: true }).isArray({ max: 4 })
+      .withMessage("Times must be a list of at most 4")
+      .custom((arr) => (arr ?? []).every((t) => VALID_TIMES.includes(String(t).toLowerCase())))
+      .withMessage("Invalid time of day"),
+    body("shift_pattern.seasonal").optional({ nullable: true }).isBoolean()
+      .withMessage("Seasonal must be true or false"),
+    body("shift_pattern.start_date").optional({ nullable: true, checkFalsy: true }).isISO8601()
+      .withMessage("Start date must be a date"),
+
+    // ── Notification rules ────────────────────────────────────────────────────
+    body("notification_prefs").optional({ nullable: true }).isObject()
+      .withMessage("Notification preferences must be an object"),
+    body("notification_prefs.enabled").optional({ nullable: true }).isBoolean()
+      .withMessage("Enabled must be true or false"),
+    body("notification_prefs.threshold").optional({ nullable: true })
+      .isFloat({ min: 0.5, max: 0.95 }).withMessage("Threshold must be between 0.5 and 0.95"),
+    body("notification_prefs.daily_cap").optional({ nullable: true })
+      .isInt({ min: 1, max: 20 }).withMessage("Daily cap must be 1–20"),
+    body("notification_prefs.quiet_start").optional({ nullable: true })
+      .isInt({ min: 0, max: 23 }).withMessage("Quiet start must be an hour 0–23"),
+    body("notification_prefs.quiet_end").optional({ nullable: true })
+      .isInt({ min: 0, max: 23 }).withMessage("Quiet end must be an hour 0–23"),
+    body("notification_prefs.tz_offset").optional({ nullable: true })
+      .isInt({ min: -840, max: 840 }).withMessage("Timezone offset out of range"),
+
+    // ── Personalization ───────────────────────────────────────────────────────
+    body("theme").optional({ nullable: true, checkFalsy: true }).trim()
+      .isLength({ max: 40 }).withMessage("Theme name too long")
+      .matches(/^[a-z0-9-]+$/).withMessage("Invalid theme"),
+    body("profile_backdrop").optional({ nullable: true, checkFalsy: true }).trim()
+      .isLength({ max: 40 }).withMessage("Backdrop name too long")
+      .matches(/^[a-z0-9-]+$/).withMessage("Invalid backdrop"),
   ],
   async (req, res, next) => {
     try {
@@ -625,10 +695,23 @@ router.put(
 
       if (role === "user") {
         const ALLOWED = ["name","age","phone_number","location","work_type",
-          "experience_level","availability","travel_distance","industry_preference"];
+          "experience_level","availability","travel_distance","industry_preference",
+          "bio","skills","languages","education","work_history",
+          "shift_pattern","theme","profile_backdrop"];
         const updates = {};
         for (const key of ALLOWED) {
           if (req.body[key] !== undefined) updates[key] = req.body[key] || undefined;
+        }
+
+        // Notification prefs merge field-by-field rather than wholesale, so a
+        // screen that only sends `enabled` can't wipe the user's quiet hours.
+        // sent_today / sent_date are server-owned and never accepted from the
+        // client — otherwise the daily cap would be trivial to reset.
+        if (req.body.notification_prefs && typeof req.body.notification_prefs === "object") {
+          const np = req.body.notification_prefs;
+          for (const key of ["enabled","threshold","daily_cap","quiet_start","quiet_end","tz_offset"]) {
+            if (np[key] !== undefined) updates[`notification_prefs.${key}`] = np[key];
+          }
         }
         const user = await User.findByIdAndUpdate(id, updates, { returnDocument: "after", runValidators: true }).select("-password");
         if (!user) return res.status(404).json({ error: "Account not found" });

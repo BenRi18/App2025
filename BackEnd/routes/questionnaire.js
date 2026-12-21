@@ -54,7 +54,7 @@ router.post("/", authMiddleware, async (req, res, next) => {
     const user = await User.findByIdAndUpdate(
       req.user.id,
       { questionnaire_answers: clean, traits },
-      { new: true }
+      { returnDocument: "after" }
     ).select("questionnaire_answers traits");
 
     if (!user) return res.status(404).json({ error: "User not found" });

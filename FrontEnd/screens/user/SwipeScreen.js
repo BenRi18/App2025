@@ -13,6 +13,7 @@ import * as Location from "expo-location";
 import * as DocumentPicker from "expo-document-picker";
 import { Ionicons } from "@expo/vector-icons";
 import JobCard from "../../components/JobCard";
+import WhyModal from "../../components/WhyModal";
 import { AuthContext } from "../../context/AuthContext";
 import { COLORS, SPACING, RADIUS, SHADOWS, TYPE } from "../../theme";
 import { API_URL } from "../../config";
@@ -34,6 +35,9 @@ export default function SwipeScreen({ navigation }) {
   const [deckH, setDeckH]             = useState(0);
   const [topIndex, setTopIndex]       = useState(0);
   const [savedIds, setSavedIds]       = useState(new Set());
+  // The card whose score breakdown is open, or null. Held here rather than in
+  // JobCard so only one modal exists for the whole stack.
+  const [whyItem, setWhyItem]         = useState(null);
   const { token, user }               = useContext(AuthContext);
   const swiperRef                     = useRef(null);
   const swipedIds                     = useRef(new Set());
@@ -349,7 +353,7 @@ export default function SwipeScreen({ navigation }) {
             <Swiper
               ref={swiperRef}
               cards={feed}
-              renderCard={card => <JobCard item={card} />}
+              renderCard={card => <JobCard item={card} onWhy={setWhyItem} />}
               onSwipedLeft={i => handleSwipe(i, "left")}
               onSwipedRight={i => handleSwipe(i, "right")}
               onSwiped={i => setTopIndex(i + 1)}
@@ -432,6 +436,13 @@ export default function SwipeScreen({ navigation }) {
           </View>
         </>
       )}
+
+      {/* Mounted once for the whole deck, not per card */}
+      <WhyModal
+        visible={!!whyItem}
+        item={whyItem}
+        onClose={() => setWhyItem(null)}
+      />
     </SafeAreaView>
   );
 }

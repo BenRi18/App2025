@@ -3,20 +3,24 @@
 import React, { useEffect, useContext } from "react";
 import {
   View, Text, StyleSheet, ActivityIndicator,
-  TouchableOpacity, ScrollView, Alert, Image,
+  TouchableOpacity, ScrollView, Alert,
 } from "react-native";
 import { Ionicons }    from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import { Platform } from "react-native";
 import { AuthContext } from "../../context/AuthContext";
 import { api, API_URL } from "../../services/api";
-import { getInitials, avatarUrl } from "../../utils/format";
+import { avatarUrl } from "../../utils/format";
 import DeleteAccountModal from "../../components/DeleteAccountModal";
 import TraitBloom, { traitArchetype } from "../../components/TraitBloom";
+import BloomAvatar from "../../components/BloomAvatar";
+import JobBackdrop from "../../components/JobBackdrop";
+import { useTheme } from "../../context/ThemeContext";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
 
 export default function UserProfileScreen({ navigation }) {
   const { user, setUser, logout, token, loading: authLoading } = useContext(AuthContext);
+  const theme = useTheme();
   const [pageLoading, setPageLoading] = React.useState(!user);
   const [error,       setError]       = React.useState(null);
 
@@ -128,6 +132,20 @@ export default function UserProfileScreen({ navigation }) {
   const displayName = user?.name;
   const avatar      = avatarUrl(user?.avatar_path);
 
+  // One-line summary of the shift pattern, shown next to the row so the
+  // setting is readable without opening it.
+  const availabilitySummary = (() => {
+    const sp = user?.shift_pattern;
+    const days  = sp?.days  ?? [];
+    const times = sp?.times ?? [];
+    if (days.length === 0 && times.length === 0) return "Not set";
+    if (days.length === 7) return times.length ? `Any day · ${times.length} shifts` : "Any day";
+    const parts = [];
+    if (days.length)  parts.push(`${days.length} day${days.length === 1 ? "" : "s"}`);
+    if (times.length) parts.push(`${times.length} shift${times.length === 1 ? "" : "s"}`);
+    return parts.join(" · ");
+  })();
+
   const fields = [
     { icon: "person-outline",      label: "Full Name",  value: user?.name },
     { icon: "mail-outline",        label: "Email",      value: user?.email },
@@ -140,20 +158,32 @@ export default function UserProfileScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {/* Avatar */}
+      {/* Chosen backdrop banner — sits behind the avatar when one is picked */}
+      {user?.profile_backdrop ? (
+        <JobBackdrop
+          backdropId={user.profile_backdrop}
+          width={400}
+          height={104}
+          style={styles.banner}
+        >
+          <View style={{ flex: 1 }} />
+        </JobBackdrop>
+      ) : null}
+
+      {/* Avatar — the trait bloom, so the quiz is visibly worth having done */}
       <TouchableOpacity
-        style={styles.avatarWrap}
+        style={[styles.avatarWrap, user?.profile_backdrop && styles.avatarOverBanner]}
         onPress={() => navigation.navigate("EditProfile")}
         activeOpacity={0.85}
       >
-        {avatar ? (
-          <Image source={{ uri: avatar }} style={styles.avatarImage} />
-        ) : (
-          <View style={styles.avatarCircle}>
-            <Text style={styles.avatarText}>{getInitials(displayName)}</Text>
-          </View>
-        )}
-        <View style={styles.avatarEdit}>
+        <BloomAvatar
+          traits={user?.traits}
+          name={displayName}
+          photoUri={avatar}
+          size={96}
+          ring={!!user?.profile_backdrop}
+        />
+        <View style={[styles.avatarEdit, { backgroundColor: theme.primary }]}>
           <Ionicons name="camera" size={14} color="#FFF" />
         </View>
       </TouchableOpacity>
@@ -278,9 +308,47 @@ export default function UserProfileScreen({ navigation }) {
           style={styles.actionBtn}
           onPress={() => navigation.navigate("Questionnaire")}
         >
-          <Ionicons name="sparkles-outline" size={18} color={COLORS.primary} />
+          <Ionicons name="sparkles-outline" size={18} color={theme.primary} />
           <Text style={styles.actionBtnText}>Improve My Matches</Text>
           <Ionicons name="chevron-forward" size={16} color={COLORS.textMuted} style={{ marginLeft: "auto" }} />
+        </TouchableOpacity>
+
+        <View style={styles.actionDivider} />
+
+        <TouchableOpacity
+          style={styles.actionBtn}
+          onPress={() => navigation.navigate("Availability")}
+        >
+          <Ionicons name="calendar-outline" size={18} color={theme.primary} />
+          <Text style={styles.actionBtnText}>When I Can Work</Text>
+          <Text style={styles.actionMeta}>{availabilitySummary}</Text>
+          <Ionicons name="chevron-forward" size={16} color={COLORS.textMuted} />
+        </TouchableOpacity>
+
+        <View style={styles.actionDivider} />
+
+        <TouchableOpacity
+          style={styles.actionBtn}
+          onPress={() => navigation.navigate("Notifications")}
+        >
+          <Ionicons name="notifications-outline" size={18} color={theme.primary} />
+          <Text style={styles.actionBtnText}>Notifications</Text>
+          <Text style={styles.actionMeta}>
+            {user?.notification_prefs?.enabled === false ? "Off" : "On"}
+          </Text>
+          <Ionicons name="chevron-forward" size={16} color={COLORS.textMuted} />
+        </TouchableOpacity>
+
+        <View style={styles.actionDivider} />
+
+        <TouchableOpacity
+          style={styles.actionBtn}
+          onPress={() => navigation.navigate("Appearance")}
+        >
+          <Ionicons name="color-palette-outline" size={18} color={theme.primary} />
+          <Text style={styles.actionBtnText}>Appearance</Text>
+          <View style={[styles.themeDot, { backgroundColor: theme.primary }]} />
+          <Ionicons name="chevron-forward" size={16} color={COLORS.textMuted} />
         </TouchableOpacity>
 
         <View style={styles.actionDivider} />
@@ -329,6 +397,12 @@ const styles = StyleSheet.create({
   content:   { padding: SPACING.lg, alignItems: "center", paddingBottom: 40 },
 
   avatarWrap: { marginBottom: SPACING.md, position: "relative" },
+  // Lifts the avatar so it straddles the backdrop banner's lower edge
+  avatarOverBanner: { marginTop: -52 },
+  banner: {
+    width: "100%", height: 104, minHeight: 104,
+    borderRadius: RADIUS.lg, marginBottom: SPACING.sm, alignSelf: "stretch",
+  },
   avatarImage: {
     width:        88,
     height:       88,
@@ -448,6 +522,14 @@ const styles = StyleSheet.create({
   },
   actionBtnText: { fontSize: 15, color: COLORS.textPrimary, fontWeight: "500", flex: 1 },
   actionDivider: { height: 1, backgroundColor: COLORS.border, marginLeft: SPACING.md + 18 + 12 },
+  // Right-aligned current value, so a setting reads without being opened
+  actionMeta: {
+    fontSize: 13, color: COLORS.textMuted,
+    marginRight: SPACING.sm, maxWidth: 140, textAlign: "right",
+  },
+  themeDot: {
+    width: 14, height: 14, borderRadius: 7, marginRight: SPACING.sm,
+  },
 
   logoutButton: {
     flexDirection:   "row",

@@ -3,13 +3,18 @@
 // the business is context; the horizon rule (coral dash meeting teal line) is
 // the signature. Feed item shape: { job, business, match_score }.
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import JobBackdrop from "./JobBackdrop";
 import { getBackdrop, suggestBackdrop } from "../constants/backdrops";
 import { COLORS, SPACING, RADIUS, SHADOWS, TYPE } from "../theme";
 
-export default function JobCard({ item }) {
+/**
+ * @param onWhy  optional — when given, a small "why" button appears on the
+ *               header and calls back with this item. The deck owns the modal
+ *               so it isn't mounted once per card in the stack.
+ */
+export default function JobCard({ item, onWhy }) {
   const { job, business, match_score, distance_km, match_reasons } = item;
 
   // The business's chosen backdrop, falling back to one suggested by the
@@ -24,19 +29,43 @@ export default function JobCard({ item }) {
     <View style={styles.card}>
 
       {/* Backdrop header — the business's chosen world */}
-      <JobBackdrop backdropId={bd.id} width={360} height={176} style={styles.header}>
+      <JobBackdrop backdropId={bd.id} width={340} height={150} style={styles.header}>
         <View style={styles.headerInner}>
           <View style={styles.topRow}>
             <Text style={[styles.eyebrow, { color: bd.muted }]}>
               Hiring{business?.city ? ` · ${business.city}` : ""}
             </Text>
             {typeof match_score === "number" && (
-              <View style={[styles.scoreBadge, { backgroundColor: bd.accent }]}>
-                <Ionicons name="flash" size={11} color={bd.ink} />
-                <Text style={[styles.scoreText, { color: bd.ink }]}>
-                  {Math.round(match_score)}%
-                </Text>
-              </View>
+              onWhy ? (
+                // Tapping the score opens the breakdown. The score is the
+                // thing people question, so it's the right place to put it.
+                <TouchableOpacity
+                  onPress={() => onWhy(item)}
+                  activeOpacity={0.8}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Match score ${Math.round(match_score)} percent. Tap to see why.`}
+                  style={[styles.scoreBadge, { backgroundColor: bd.accent }]}
+                >
+                  <Ionicons name="flash" size={11} color={bd.ink} />
+                  <Text style={[styles.scoreText, { color: bd.ink }]}>
+                    {Math.round(match_score)}%
+                  </Text>
+                  <Ionicons
+                    name="information-circle-outline"
+                    size={13}
+                    color={bd.ink}
+                    style={{ marginLeft: 3, opacity: 0.85 }}
+                  />
+                </TouchableOpacity>
+              ) : (
+                <View style={[styles.scoreBadge, { backgroundColor: bd.accent }]}>
+                  <Ionicons name="flash" size={11} color={bd.ink} />
+                  <Text style={[styles.scoreText, { color: bd.ink }]}>
+                    {Math.round(match_score)}%
+                  </Text>
+                </View>
+              )
             )}
           </View>
 
@@ -132,9 +161,8 @@ const styles = StyleSheet.create({
     overflow:        "hidden",
     ...SHADOWS.lg,
   },
-  header:      { width: "100%", height: 176, justifyContent: "flex-end" },
-  // Content sits at the BOTTOM of the photo, where the scrim is darkest.
-  headerInner: { padding: SPACING.lg, paddingBottom: SPACING.md + 6 },
+  header:      { width: "100%", minHeight: 150 },
+  headerInner: { padding: SPACING.lg, paddingBottom: SPACING.md },
   body:        { paddingHorizontal: SPACING.lg, paddingTop: SPACING.md, flex: 1 },
 
   topRow: {
@@ -158,10 +186,6 @@ const styles = StyleSheet.create({
     fontSize:      26,
     fontWeight:    "900",
     letterSpacing: -0.5,
-    // Legibility insurance on top of the scrim, for brighter photographs
-    textShadowColor:  "rgba(0,0,0,0.45)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 6,
     lineHeight:    31,
     marginTop:     SPACING.sm,
   },

@@ -48,6 +48,48 @@ const jobValidators = [
 // Business creates a new listing.
 
 // Sanitize an optional { lat, lng, label } location payload; null when unusable
+// Shift pattern vocabulary — must stay in step with utils/fitSignals.js.
+const DAY_WORDS  = ["mon","tue","wed","thu","fri","sat","sun","weekdays","weekends","any"];
+const TIME_WORDS = ["morning","afternoon","evening","night"];
+
+/**
+ * Accept only the vocabulary we score against, and return undefined rather
+ * than an empty husk — a listing with `shift_pattern: {}` would otherwise
+ * read as "declared, but nothing", which scores differently from "not said".
+ */
+function cleanShiftPattern(sp) {
+  if (!sp || typeof sp !== "object") return undefined;
+
+  const pick = (list, vocab) => {
+    if (!Array.isArray(list)) return undefined;
+    const out = [...new Set(
+      list.map((v) => String(v).trim().toLowerCase()).filter((v) => vocab.includes(v))
+    )];
+    return out.length ? out : undefined;
+  };
+
+  const out = {
+    days:  pick(sp.days,  DAY_WORDS),
+    times: pick(sp.times, TIME_WORDS),
+  };
+  if (typeof sp.seasonal === "boolean") out.seasonal = sp.seasonal;
+  if (sp.start_date) {
+    const d = new Date(sp.start_date);
+    if (!Number.isNaN(d.getTime())) out.start_date = d;
+  }
+
+  return Object.values(out).some((v) => v !== undefined) ? out : undefined;
+}
+
+/** Free text, but bounded — the matcher normalises spellings itself. */
+function cleanLanguages(list) {
+  if (!Array.isArray(list)) return undefined;
+  const out = [...new Set(
+    list.map((v) => String(v).trim()).filter((v) => v && v.length <= 40)
+  )].slice(0, 10);
+  return out.length ? out : undefined;
+}
+
 function parseLocation(loc) {
   if (!loc || typeof loc !== "object") return null;
   const lat = Number(loc.lat), lng = Number(loc.lng);
@@ -72,7 +114,8 @@ router.post("/", authMiddleware, jobValidators, async (req, res, next) => {
     }
     if (!validate(req, res)) return;
 
-    const { job_title, job_type, salary_range, archetype, location, role_answers, backdrop } = req.body;
+    const { job_title, job_type, salary_range, archetype, location, role_answers, backdrop,
+            shift_pattern, languages_required } = req.body;
     const description = req.body.description ?? req.body.job_description;
 
     const business = await Business.findById(req.user.id)
@@ -105,6 +148,8 @@ router.post("/", authMiddleware, jobValidators, async (req, res, next) => {
       location:     loc          ?? undefined,
       role_answers: Array.isArray(role_answers) && role_answers.length ? role_answers : undefined,
       backdrop:     typeof backdrop === "string" ? backdrop.slice(0, 40) : undefined,
+      shift_pattern:      cleanShiftPattern(shift_pattern),
+      languages_required: cleanLanguages(languages_required),
     });
 
     // Ping compatible nearby users — fire and forget, never blocks the response
@@ -376,7 +421,8 @@ router.put("/:id", authMiddleware, jobValidators, async (req, res, next) => {
       return res.status(403).json({ error: "You can only edit your own listings" });
     }
 
-    const { job_title, job_type, salary_range, archetype, location, role_answers, backdrop } = req.body;
+    const { job_title, job_type, salary_range, archetype, location, role_answers, backdrop,
+            shift_pattern, languages_required } = req.body;
     const description = req.body.description ?? req.body.job_description;
     const patch = {
       job_title,
@@ -394,11 +440,17 @@ router.put("/:id", authMiddleware, jobValidators, async (req, res, next) => {
       patch.role_answers = role_answers.length ? role_answers : undefined;
     }
     if (typeof backdrop === "string") patch.backdrop = backdrop.slice(0, 40);
+    // Only touch these when the client actually sent them, so an older build
+    // of the app editing a listing can't silently clear them.
+    if (shift_pattern      !== undefined) patch.shift_pattern      = cleanShiftPattern(shift_pattern);
+    if (languages_required !== undefined) patch.languages_required = cleanLanguages(languages_required);
 
     const updated = await JobListing.findByIdAndUpdate(
       req.params.id,
       patch,
-      { new: true, runValidators: true }
+      // `new: true` is the removed Mongoose 7 spelling and logs a deprecation
+      // warning on every edit — this file still had it.
+      { returnDocument: "after", runValidators: true }
     );
 
     res.json(updated.toJSON());

@@ -24,6 +24,21 @@ const jobListingSchema = new mongoose.Schema(
     // id — the palette and motif live in the app, so nothing is uploaded.
     backdrop: { type: String, maxlength: 40 },
 
+    // ── When the role actually needs cover ────────────────────────────────────
+    // Mirrors `shift_pattern` on the user; scored in utils/fitSignals.js.
+    // A role that leaves this empty matches everyone neutrally rather than
+    // being filtered out, so nothing breaks for listings posted before this.
+    shift_pattern: {
+      days:       { type: [String], default: undefined },   // mon..sun
+      times:      { type: [String], default: undefined },   // morning/afternoon/evening/night
+      seasonal:   { type: Boolean },                        // true = season contract
+      start_date: { type: Date },                           // needed from
+    },
+
+    // Languages the role genuinely needs. In a tourist economy this is often
+    // the real hiring filter, which is why it scores rather than just displays.
+    languages_required: { type: [String], default: undefined },
+
     // Per-listing role questionnaire answers (business declares what the role
     // needs). Raw answers stored; the trait target is derived at match time.
     role_answers: {

@@ -170,7 +170,7 @@ router.post("/applicants/:userId/decision", authMiddleware, async (req, res, nex
     await BusinessDecision.findOneAndUpdate(
       { business_id: req.user.id, user_id: userId, job_id: matchedJobId },
       { decision },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
 
     if (decision === "pass") {

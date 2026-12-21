@@ -13,6 +13,13 @@ import ApplicationsScreen  from "./user/ApplicationsScreen";
 import UserMessagesScreen  from "./user/UserMessagesScreen";
 import UserProfileScreen   from "./user/UserProfileScreen";
 import QuestionnaireScreen from "./user/QuestionnaireScreen";
+import AvailabilityScreen  from "./user/AvailabilityScreen";
+import NotificationSettingsScreen from "./user/NotificationSettingsScreen";
+import AppearanceScreen    from "./user/AppearanceScreen";
+// EditProfile and ChangePassword existed as files but were registered in no
+// navigator at all — every "Edit profile" tap threw. Registered below.
+import EditProfileScreen    from "./shared/EditProfileScreen";
+import ChangePasswordScreen from "./shared/ChangePasswordScreen";
 import MatchModal          from "../components/MatchModal";
 import RequirementsScreen  from "../components/RequirementsScreen";
 import { missingRequirements } from "../utils/profileRequirements";
@@ -99,6 +106,11 @@ function UserStack() {
         component={QuestionnaireScreen}
         options={{ presentation: "modal" }}
       />
+      <Stack.Screen name="Availability"  component={AvailabilityScreen} />
+      <Stack.Screen name="Notifications" component={NotificationSettingsScreen} />
+      <Stack.Screen name="Appearance"    component={AppearanceScreen} />
+      <Stack.Screen name="EditProfile"   component={EditProfileScreen} />
+      <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
     </Stack.Navigator>
   );
 }
