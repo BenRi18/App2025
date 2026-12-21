@@ -18,5 +18,11 @@
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
     "socket.io-client": "^4.8.3"
+  },
+  "devDependencies": {
+    "patch-package": "^8.0.1"
+  },
+  "scripts": {
+    "postinstall": "patch-package"
   }
 }

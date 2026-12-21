@@ -38,6 +38,13 @@ const HEADER_OPTS = {
 export default function RootNavigator() {
   const { token, role, loading } = useContext(AuthContext);
 
+  // A session is only usable if we know WHICH app it belongs to. Previously
+  // the business app was the else branch, so any token with a missing or
+  // unrecognised role dropped a job seeker into the employer screens. Treating
+  // an unknown role as "not signed in" sends them to the login screen instead,
+  // which is recoverable; the wrong app is not.
+  const signedIn = !!token && (role === "user" || role === "business");
+
   if (loading) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -49,7 +56,7 @@ export default function RootNavigator() {
   return (
     <NavigationContainer linking={LinkingConfiguration}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {!token ? (
+        {!signedIn ? (
           // ── Auth group ────────────────────────────────────────────────────
           <>
             <Stack.Screen name="RoleSelection"    component={RoleSelection} />
@@ -86,6 +93,8 @@ export default function RootNavigator() {
           </>
         ) : (
           // ── Business app ──────────────────────────────────────────────────
+          // Reached only when role === "business"; `signedIn` above guarantees
+          // an unknown role can't land here.
           <>
             <Stack.Screen name="BusinessApp" component={BusinessApp} />
             <Stack.Screen

@@ -66,10 +66,21 @@ export default function AuthProvider({ children }) {
           return;
         }
 
-        const [t, rt, r] = await Promise.all([getSecure("token"),getSecure("refreshToken"),getSecure("role")]);
-        const tok  = t[1];
-        const rt_  = rt[1];
-        const role_= r[1];
+        // getSecure() returns the VALUE (a string) or null.
+        //
+        // This used to read AsyncStorage.multiGet(), which returns
+        // [[key, value], ...] pairs — hence the old `[1]` indexing. When this
+        // moved to secureStore the indexing was left behind, so `role` became
+        // the second CHARACTER of the stored string: "user" -> "s",
+        // "business" -> "u". Neither ever equals "user", so RootNavigator fell
+        // through to its else branch and the app always opened on the business
+        // side. The token became "y" — a single char, but truthy, so the login
+        // screen never showed either.
+        const [tok, rt_, role_] = await Promise.all([
+          getSecure("token"),
+          getSecure("refreshToken"),
+          getSecure("role"),
+        ]);
         if (tok) {
           // Validate the stored session before trusting it. api.get
           // auto-refreshes an expired access token; if refresh fails it
@@ -80,14 +91,14 @@ export default function AuthProvider({ children }) {
               setToken(await getSecure("token")); // may have been refreshed
               setRefreshToken(await getSecure("refreshToken"));
               setRole(role_);
-              connectSocket(tok);
+              connectSocket();
             } else if (res.status === 404 || res.status === 403) {
               // Account no longer exists on this server (e.g. different DB)
               await clearSecure();
             } else {
               // Server-side error — keep the session, don't punish the user
               setToken(tok); setRefreshToken(rt_); setRole(role_);
-              connectSocket(tok);
+              connectSocket();
             }
           } catch (err) {
             if (err.sessionExpired) {
@@ -95,7 +106,7 @@ export default function AuthProvider({ children }) {
             } else {
               // Network unreachable — keep the session optimistically
               setToken(tok); setRefreshToken(rt_); setRole(role_);
-              connectSocket(tok);
+              connectSocket();
             }
           }
         }
