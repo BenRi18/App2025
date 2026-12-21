@@ -3,7 +3,7 @@
 //
 // Usage:
 //   import { connectSocket, getSocket, disconnectSocket } from "../services/socket";
-//   connectSocket(token);                     // call after login
+//   connectSocket();                           // call after login / on restore
 //   const socket = getSocket();
 //   socket.emit("join_match", matchId);
 //   socket.on("message", handler);
@@ -11,10 +11,16 @@
 
 import { io } from "socket.io-client";
 import { API_URL } from "./api";
+import { getSecure } from "./secureStore";
 
 let _socket = null;
 
-export function connectSocket(token) {
+/**
+ * @param fallbackToken optional — used only if secure storage has no token
+ *                      yet. Callers no longer need to pass anything; the
+ *                      socket reads the live token itself.
+ */
+export function connectSocket(fallbackToken = null) {
   if (_socket?.connected) return _socket;
 
   // Disconnect stale socket before reconnecting
@@ -24,17 +30,40 @@ export function connectSocket(token) {
   }
 
   _socket = io(API_URL, {
-    auth:               { token },
-    transports:         ["websocket"],
-    reconnection:       true,
+    // A FUNCTION, not an object. socket.io invokes this before every
+    // connection attempt, including every automatic reconnect.
+    //
+    // This matters because access tokens live 15 minutes. A socket handed a
+    // token at birth keeps presenting that same token forever, so the first
+    // reconnect after the token expires is rejected with
+    // "Invalid or expired token" — and reconnection is automatic, so this
+    // shows up on its own in any session that runs past the quarter hour.
+    //
+    // Reading storage on each attempt means the handshake always presents
+    // whatever api.js most recently refreshed.
+    auth: (cb) => {
+      getSecure("token")
+        .then((token) => cb({ token: token ?? fallbackToken }))
+        .catch(() => cb({ token: fallbackToken }));
+    },
+    transports:           ["websocket"],
+    reconnection:         true,
     reconnectionAttempts: 5,
-    reconnectionDelay:  1500,
-    timeout:            10000,
+    reconnectionDelay:    1500,
+    timeout:              10000,
   });
 
-  _socket.on("connect",       () => console.log("🔌 Socket connected:", _socket.id));
-  _socket.on("disconnect",    (r) => console.log("🔌 Socket disconnected:", r));
-  _socket.on("connect_error", (e) => console.warn("🔌 Socket error:", e.message));
+  _socket.on("connect",    () => console.log("🔌 Socket connected:", _socket.id));
+  _socket.on("disconnect", (r) => console.log("🔌 Socket disconnected:", r));
+  _socket.on("connect_error", (e) => {
+    // An auth rejection here is usually a genuinely dead session rather than a
+    // stale token, since the handshake re-reads storage every attempt.
+    const isAuth = /token|auth/i.test(e.message ?? "");
+    console.warn(
+      `🔌 Socket error: ${e.message}` +
+      (isAuth ? " (session may need a fresh login)" : "")
+    );
+  });
 
   return _socket;
 }
