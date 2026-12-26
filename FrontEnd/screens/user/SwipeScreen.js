@@ -34,6 +34,7 @@ export default function SwipeScreen({ navigation }) {
   const [firstName, setFirstName]     = useState(null);
   const [deckH, setDeckH]             = useState(0);
   const [topIndex, setTopIndex]       = useState(0);
+  const [deckKey, setDeckKey]         = useState(0);
   const [savedIds, setSavedIds]       = useState(new Set());
   // The card whose score breakdown is open, or null. Held here rather than in
   // JobCard so only one modal exists for the whole stack.
@@ -42,6 +43,7 @@ export default function SwipeScreen({ navigation }) {
   const swiperRef                     = useRef(null);
   const swipedIds                     = useRef(new Set());
   const aliveRef                      = useRef(true);
+  const deckKeyRef                    = useRef(0);
 
   // Guard every async setState — the deck fetches on an interval and on focus,
   // so a reply can land after the screen is gone.
@@ -84,6 +86,16 @@ export default function SwipeScreen({ navigation }) {
     })();
   }, []);
 
+  // Swiper keeps its own card index and ignores changes to `cards`, so a new
+  // list must come with a new key. Otherwise it reads past the end of a shorter
+  // feed and renders an undefined card.
+  const replaceDeck = useCallback((next) => {
+    deckKeyRef.current += 1;
+    setFeed(next);
+    setTopIndex(0);
+    setDeckKey(deckKeyRef.current);
+  }, []);
+
   // ── 2. Fetch the job feed ─────────────────────────────────────────────────
   const fetchFeed = useCallback(() => {
     if (!location.latitude || !location.longitude) return;
@@ -96,14 +108,13 @@ export default function SwipeScreen({ navigation }) {
       .then(data => {
         if (!aliveRef.current) return;
         const fresh = Array.isArray(data)
-          ? data.filter(item => !swipedIds.current.has(item.job?.id))
+          ? data.filter(item => item?.job && !swipedIds.current.has(item.job.id))
           : [];
-        setFeed(fresh);
-        setTopIndex(0);          // a new deck starts at the top card again
+        replaceDeck(fresh);
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, [location, token]);
+  }, [location, token, replaceDeck]);
 
   useEffect(() => { fetchFeed(); }, [fetchFeed]);
 
@@ -197,7 +208,9 @@ export default function SwipeScreen({ navigation }) {
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
             body: JSON.stringify({ businessId: item.business.id }),
           }).catch(() => {});
-          setFeed(f => f.filter(x => x.business?.id !== item.business.id));
+          replaceDeck(f => f.filter(x =>
+            x.business?.id !== item.business.id && !swipedIds.current.has(x.job?.id)
+          ));
         },
       },
       { text: "Cancel", style: "cancel" },
@@ -208,6 +221,7 @@ export default function SwipeScreen({ navigation }) {
   const handleSwipe = async (cardIndex, direction) => {
     const item = feed[cardIndex];
     if (!item?.job || !item?.business) return;
+    if (swipedIds.current.has(item.job.id)) return; // double-tap on the same card
     swipedIds.current.add(item.job.id);
 
     if (direction === "right") {
@@ -271,6 +285,7 @@ export default function SwipeScreen({ navigation }) {
     );
   }
 
+  const remaining = Math.max(feed.length - topIndex, 0);
   const name = firstName ?? user?.name?.split(" ")[0];
 
   return (
@@ -293,7 +308,7 @@ export default function SwipeScreen({ navigation }) {
         <View style={styles.countPill}>
           <Ionicons name="location" size={13} color={COLORS.primary} />
           <Text style={styles.countText}>
-            {feed.length} job{feed.length !== 1 ? "s" : ""} near you
+            {remaining} job{remaining !== 1 ? "s" : ""} near you
           </Text>
         </View>
         <TouchableOpacity
@@ -329,7 +344,7 @@ export default function SwipeScreen({ navigation }) {
       )}
 
       {/* Deck or empty state */}
-      {feed.length === 0 ? (
+      {remaining === 0 ? (
         <View style={styles.empty}>
           <View style={styles.emptyIcon}>
             <Ionicons name="sunny-outline" size={42} color={COLORS.primary} />
@@ -351,12 +366,13 @@ export default function SwipeScreen({ navigation }) {
           >
             {deckH > 0 && (
             <Swiper
+              key={deckKey}
               ref={swiperRef}
               cards={feed}
               renderCard={card => <JobCard item={card} onWhy={setWhyItem} />}
               onSwipedLeft={i => handleSwipe(i, "left")}
               onSwipedRight={i => handleSwipe(i, "right")}
-              onSwiped={i => setTopIndex(i + 1)}
+              onSwiped={i => { if (deckKey === deckKeyRef.current) setTopIndex(i + 1); }}
               cardIndex={0}
               backgroundColor="transparent"
               stackSize={3}
