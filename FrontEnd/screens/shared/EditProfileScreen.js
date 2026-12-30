@@ -9,7 +9,7 @@ import {
 import { Ionicons }     from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { AuthContext }  from "../../context/AuthContext";
-import { api, API_URL } from "../../services/api";
+import { api, API_URL, fileFormData } from "../../services/api";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
 
 const USER_FIELDS = [
@@ -89,9 +89,7 @@ export default function EditProfileScreen({ navigation }) {
 
       // 2. Upload avatar if changed
       if (avatar) {
-        const fd = new FormData();
-        fd.append("avatar", { uri: avatar.uri, type: "image/jpeg", name: "avatar.jpg" });
-        await api.post("/auth/avatar", fd);
+        await api.upload("/auth/avatar", fileFormData("avatar", avatar.uri));
       }
 
       // 3. Refresh cached user via /auth/me

@@ -53,6 +53,7 @@ import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 import { API_URL } from "../../config";
+import { fileFormData } from "../../services/api";
 const TOTAL_STEPS = 3;
 
 // RFC 5322–inspired regex — covers virtually all valid email addresses
@@ -572,8 +573,7 @@ export default function RegisterScreen({ route, navigation }) {
   const uploadAvatar = async (token) => {
     if (!avatar) return;
     try {
-      const fd = new FormData();
-      fd.append("avatar", { uri: avatar.uri, type: "image/jpeg", name: "avatar.jpg" });
+      const fd = fileFormData("avatar", avatar.uri);
       await fetch(`${API_URL}/auth/avatar`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },

@@ -5,6 +5,7 @@
 
 import { getSecure, setSecure, clearSecure } from "./secureStore";
 import { API_URL } from "../config";
+import { File } from "expo-file-system";
 
 export { API_URL };
 
@@ -58,8 +59,8 @@ async function request(endpoint, options = {}, isRetry = false) {
       signal:  controller.signal,
     });
   } catch (err) {
-    // TEMPORARY diagnostics — shows the real transport error in Metro.
-    console.warn("🔴 Request failed:", options.method ?? "GET", `${API_URL}${endpoint}`,
+    // Dev only: the underlying error, which the message below hides
+    if (__DEV__) console.warn("🔴 Request failed:", options.method ?? "GET", `${API_URL}${endpoint}`,
                  "|", err?.name, "|", err?.message);
     // Normalize transport failures so callers can tell them apart from a
     // server that answered with an error status.
@@ -110,25 +111,21 @@ export const api = {
   }),
 };
 
-// ─── CV form data from a DocumentPicker asset ─────────────────────────────────
-// Keep the picker's URI exactly as given: stripping "file://" (an old iOS
-// workaround) leaves the native networking layer unable to read the file, and
-// the request fails before it leaves the phone ("Network request failed").
-// Never set Content-Type yourself for FormData either — the platform must add
-// the multipart boundary, and a hand-written header has none.
-export function cvFormData(asset) {
-  // TEMPORARY diagnostics — what the picker actually handed us
-  console.log("📄 CV picked:", JSON.stringify({
-    uri: asset.uri, name: asset.name, size: asset.size, mimeType: asset.mimeType,
-  }));
+// ─── File uploads ─────────────────────────────────────────────────────────────
+// This app's global fetch is Expo's (expo/fetch), not React Native's. It does
+// not accept React Native's { uri, name, type } file objects in FormData
+// ("Unsupported FormDataPart implementation") — the request fails on the phone
+// and never reaches the server. It needs a real File from expo-file-system,
+// which also reads the name and content type from the file itself.
+// Never set Content-Type by hand for FormData: the boundary must be added for you.
+export function fileFormData(field, uri) {
   const fd = new FormData();
-  fd.append("cv", {
-    uri:  asset.uri,
-    name: asset.name || "cv.pdf",
-    type: asset.mimeType || "application/pdf",
-  });
+  fd.append(field, new File(uri));
   return fd;
 }
+
+// A DocumentPicker asset → the form the CV endpoint expects
+export const cvFormData = (asset) => fileFormData("cv", asset.uri);
 
 // ─── JSON shorthand — throws on non-2xx ───────────────────────────────────────
 export async function apiFetch(path, options = {}) {
