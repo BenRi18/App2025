@@ -131,10 +131,15 @@ export default function ApplicantsScreen({ navigation }) {
     } catch {}
   };
 
-  const openCV = (cvPath) => {
+  // Opening the CV is what "seen" means to the applicant: the first time,
+  // mark the application viewed so their timeline shows it. Never downgrades
+  // a status the business set by hand (shortlisted, hired, rejected).
+  const openCV = (item) => {
+    const cvPath = item?.cv_path;
     if (!cvPath) return;
     const url = cvPath.startsWith("http") ? cvPath : `${API_URL}/${cvPath.replace(/^\/+/, "")}`;
     Linking.openURL(url).catch(() => Alert.alert("Error", "Could not open the CV."));
+    if (!item.status || item.status === "applied") updateStatus(item.swipe_id, "viewed");
   };
 
   const renderItem = ({ item }) => {
@@ -204,7 +209,7 @@ export default function ApplicantsScreen({ navigation }) {
 
         {/* CV button */}
         {item.cv_path && (
-          <TouchableOpacity style={styles.cvBtn} onPress={() => openCV(item.cv_path)}>
+          <TouchableOpacity style={styles.cvBtn} onPress={() => openCV(item)}>
             <Ionicons name="document-text-outline" size={15} color={COLORS.primary} />
             <Text style={styles.cvBtnText}>View CV</Text>
           </TouchableOpacity>

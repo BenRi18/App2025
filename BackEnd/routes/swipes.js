@@ -17,9 +17,13 @@ const router = express.Router();
 
 // ─── POST /swipes ─────────────────────────────────────────────────────────────
 // Record a swipe (left or right) without a CV attachment.
+// job_id is recorded when sent. Before, it was dropped: every skip was saved
+// as a business-level swipe, which the feed treats as "hide all of this
+// business's jobs" — so skipping one job hid every other job there.
 router.post("/", authMiddleware, async (req, res, next) => {
   try {
     const { business_id, direction } = req.body;
+    const job_id = req.body.job_id || null;
 
     if (!["left", "right"].includes(direction)) {
       return res.status(400).json({ error: "Invalid direction" });
@@ -28,15 +32,16 @@ router.post("/", authMiddleware, async (req, res, next) => {
       return res.status(403).json({ error: "Only users can swipe" });
     }
 
-    // Check for duplicate swipe
-    const existing = await Swipe.findOne({ user_id: req.user.id, business_id });
+    // Check for duplicate swipe — per job when there is one
+    const existing = await Swipe.findOne({ user_id: req.user.id, business_id, job_id });
     if (existing) {
-      return res.status(400).json({ error: "You already swiped on this business" });
+      return res.status(400).json({ error: job_id ? "You already swiped on this job" : "You already swiped on this business" });
     }
 
     const swipe = await Swipe.create({
       user_id:     req.user.id,
       business_id,
+      ...(job_id && { job_id }),
       direction,
       status: direction === "right" ? "applied" : undefined,
     });
@@ -220,11 +225,16 @@ router.get("/applications", authMiddleware, async (req, res, next) => {
         const k        = key(s.business_id._id, s.job_id?._id);
         const matchId  = matchMap.get(k);
         const decision = decisionMap.get(k);
-        const status   = matchId ? "accepted" : decision === "pass" ? "rejected" : "in_review";
+        const status   = matchId ? "accepted"
+                       : (decision === "pass" || s.status === "rejected") ? "rejected"
+                       : "in_review";
         return {
           id:         s._id.toString(),
           applied_at: s.createdAt,
           status,
+          // Where the business has got to: applied (not opened yet), viewed,
+          // shortlisted, rejected or hired — drives the "Seen" step
+          stage:      s.status ?? "applied",
           match_id:   matchId ?? null,
           job: s.job_id
             ? { id: s.job_id._id.toString(), title: s.job_id.job_title, type: s.job_id.job_type }
@@ -322,6 +332,25 @@ router.get("/business", authMiddleware, async (req, res, next) => {
     });
 
     res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── DELETE /swipes/left/:jobId ───────────────────────────────────────────────
+// Undo a skip: the job comes back into the user's feed. Only skips can be
+// undone — an application has already sent the CV to the business.
+router.delete("/left/:jobId", authMiddleware, async (req, res, next) => {
+  try {
+    if (req.user.role !== "user") {
+      return res.status(403).json({ error: "Only users can undo a skip" });
+    }
+    const result = await Swipe.deleteOne({
+      user_id:   req.user.id,
+      job_id:    req.params.jobId,
+      direction: "left",
+    });
+    res.json({ undone: result.deletedCount > 0 });
   } catch (err) {
     next(err);
   }

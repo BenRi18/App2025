@@ -2,11 +2,9 @@
 // Tabs: Dashboard · Applications · Messages · Profile.
 // Gated behind the profile-requirements checklist; unread badge on Messages.
 import React from "react";
-import { View } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import TabBar from "../components/TabBar";
 
 import SwipeScreen         from "./user/SwipeScreen";
 import ApplicationsScreen  from "./user/ApplicationsScreen";
@@ -26,63 +24,25 @@ import { missingRequirements } from "../utils/profileRequirements";
 import { useUnreadCount } from "../hooks/useUnreadCount";
 import { getSocket } from "../services/socket";
 import { api } from "../services/api";
-import { COLORS } from "../theme";
+import { useThemedColors } from "../context/ThemeContext";
 
 const Tab   = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
-const TAB_ICONS = {
-  Dashboard:    { focused: "compass",         blur: "compass-outline" },
-  Applications: { focused: "file-tray-full",  blur: "file-tray-outline" },
-  Messages:     { focused: "chatbubbles",     blur: "chatbubbles-outline" },
-  Profile:      { focused: "person",          blur: "person-outline" },
-};
-
 function UserTabs() {
+  const COLORS = useThemedColors();
   const unread = useUnreadCount();
-  const insets = useSafeAreaInsets();
 
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => ({
+      // Our own bar (components/TabBar.js): custom icons, theme colours, and
+      // icon, pill, badge and label all centred on one column per tab
+      tabBar={(props) => <TabBar {...props} />}
+      screenOptions={() => ({
         headerShown: true,
         headerStyle:        { backgroundColor: COLORS.background },
         headerShadowVisible: false,
         headerTitleStyle:   { color: COLORS.textPrimary, fontWeight: "900", fontSize: 21, letterSpacing: -0.4 },
-        tabBarActiveTintColor:   COLORS.primary,
-        tabBarInactiveTintColor: COLORS.textMuted,
-        tabBarStyle: {
-          backgroundColor:      COLORS.card,
-          borderTopWidth:       0,
-          borderTopLeftRadius:  24,
-          borderTopRightRadius: 24,
-          height:               60 + insets.bottom,
-          paddingTop:           6,
-          paddingBottom:        Math.max(insets.bottom, 8),
-          elevation:            12,
-          shadowColor:          "#6B5B45",
-          shadowOpacity:        0.12,
-          shadowOffset:         { width: 0, height: -4 },
-          shadowRadius:         14,
-        },
-        tabBarLabelStyle: { fontSize: 10.5, fontWeight: "700" },
-        tabBarBadgeStyle: { backgroundColor: COLORS.accent, fontSize: 10, fontWeight: "800" },
-        tabBarIcon: ({ focused, color }) => {
-          const icons = TAB_ICONS[route.name];
-          if (!icons) return null;
-          return (
-            <View
-              style={{
-                backgroundColor:   focused ? COLORS.primaryLight : "transparent",
-                borderRadius:      999,
-                paddingHorizontal: 16,
-                paddingVertical:   3,
-              }}
-            >
-              <Ionicons name={focused ? icons.focused : icons.blur} size={22} color={color} />
-            </View>
-          );
-        },
       })}
     >
       <Tab.Screen name="Dashboard"    component={SwipeScreen} options={{ headerShown: false }} />

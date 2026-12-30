@@ -1,6 +1,6 @@
 // FrontEnd/screens/shared/EditProfileScreen.js
 // Edit profile for both user and business roles. PUT /auth/me + optional avatar upload.
-import React, { useState, useContext, useEffect, useRef } from "react";
+import React, { useState, useContext, useEffect, useRef, useMemo } from "react";
 import {
   View, Text, TextInput, StyleSheet, TouchableOpacity,
   ActivityIndicator, SafeAreaView, KeyboardAvoidingView,
@@ -11,6 +11,7 @@ import * as ImagePicker from "expo-image-picker";
 import { AuthContext }  from "../../context/AuthContext";
 import { api, API_URL, fileFormData } from "../../services/api";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
+import { useThemedColors } from "../../context/ThemeContext";
 
 const USER_FIELDS = [
   { key: "name",          label: "Full Name",        keyboard: "default",       placeholder: "e.g. John Doe" },
@@ -31,6 +32,8 @@ const BUSINESS_FIELDS = [
 ];
 
 export default function EditProfileScreen({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   // Cancel the scheduled navigation if the screen unmounts first
   const navTimer = useRef(null);
   useEffect(() => () => clearTimeout(navTimer.current), []);
@@ -190,7 +193,7 @@ export default function EditProfileScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   inner:     { padding: SPACING.lg, paddingBottom: 40 },
 

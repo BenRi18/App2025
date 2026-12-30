@@ -1,7 +1,7 @@
 // FrontEnd/screens/user/ApplicationsScreen.js — the application tracker.
 // Every job the user applied to, with live status: in review / rejected /
 // accepted (matched — with a shortcut straight into the chat).
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import {
   View, FlatList, Text, StyleSheet, TouchableOpacity,
   ActivityIndicator, RefreshControl, Alert,
@@ -11,21 +11,28 @@ import { Ionicons } from "@expo/vector-icons";
 import { api } from "../../services/api";
 import { timeAgo, getInitials } from "../../utils/format";
 import ErrorState from "../../components/ErrorState";
+import StatusStepper, { stepsForStatus } from "../../components/StatusStepper";
+import { SkeletonRows } from "../../components/Skeleton";
 import { describeError } from "../../utils/errors";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
+import { useThemedColors } from "../../context/ThemeContext";
 
-const STATUS = {
-  in_review: { label: "In review", icon: "hourglass-outline",     bg: COLORS.infoLight,    fg: COLORS.info },
-  accepted:  { label: "Matched!",  icon: "heart",                 bg: COLORS.successLight, fg: COLORS.success },
-  rejected:  { label: "Not this time", icon: "close-circle-outline", bg: COLORS.border,    fg: COLORS.textMuted },
-};
+const FILTERS = [
+  { key: "all",       label: "All" },
+  { key: "in_review", label: "In review" },
+  { key: "accepted",  label: "Matched" },
+  { key: "rejected",  label: "Closed" },
+];
 
 export default function ApplicationsScreen({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const [apps, setApps]             = useState([]);
   const [saved, setSaved]           = useState([]);
   const [loading, setLoading]       = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError]           = useState(null);
+  const [filter, setFilter]         = useState("all");
 
   const fetchApps = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -52,9 +59,8 @@ export default function ApplicationsScreen({ navigation }) {
   useFocusEffect(useCallback(() => { fetchApps(); }, [fetchApps]));
 
   const renderItem = ({ item }) => {
-    const st = STATUS[item.status] ?? STATUS.in_review;
     return (
-      <View style={styles.card}>
+      <View style={[styles.card, item.status === "rejected" && styles.cardClosed]}>
         <View style={styles.cardTop}>
           <View style={styles.monogram}>
             <Text style={styles.monogramText}>{getInitials(item.business?.business_name)}</Text>
@@ -69,10 +75,10 @@ export default function ApplicationsScreen({ navigation }) {
             </Text>
             <Text style={styles.dateLine}>Applied {timeAgo(item.applied_at)}</Text>
           </View>
-          <View style={[styles.statusChip, { backgroundColor: st.bg }]}>
-            <Ionicons name={st.icon} size={12} color={st.fg} />
-            <Text style={[styles.statusText, { color: st.fg }]}>{st.label}</Text>
-          </View>
+        </View>
+
+        <View style={styles.stepper}>
+          <StatusStepper steps={stepsForStatus(item.status, item.stage)} />
         </View>
 
         {item.status === "accepted" && item.match_id ? (
@@ -93,14 +99,20 @@ export default function ApplicationsScreen({ navigation }) {
   };
 
   if (loading) {
-    return <ActivityIndicator size="large" color={COLORS.primary} style={styles.center} />;
+    return <View style={styles.loadingWrap}><SkeletonRows count={5} /></View>;
   }
 
-  const reviewing = apps.filter(a => a.status === "in_review").length;
+  const counts = {
+    all:       apps.length,
+    in_review: apps.filter(a => a.status === "in_review").length,
+    accepted:  apps.filter(a => a.status === "accepted").length,
+    rejected:  apps.filter(a => a.status === "rejected").length,
+  };
+  const shown = filter === "all" ? apps : apps.filter(a => a.status === filter);
 
   return (
     <FlatList
-      data={apps}
+      data={shown}
       keyExtractor={item => item.id}
       renderItem={renderItem}
       contentContainerStyle={styles.list}
@@ -147,10 +159,28 @@ export default function ApplicationsScreen({ navigation }) {
           </View>
         ) : null}
         {apps.length > 0 ? (
-          <Text style={styles.listHeader}>
-            {apps.length} application{apps.length !== 1 ? "s" : ""}
-            {reviewing > 0 ? ` · ${reviewing} in review` : ""}
-          </Text>
+          <View style={styles.segment} accessibilityRole="tablist">
+            {FILTERS.map(f => {
+              const on = filter === f.key;
+              return (
+                <TouchableOpacity
+                  key={f.key}
+                  style={[styles.segBtn, on && styles.segBtnOn]}
+                  onPress={() => setFilter(f.key)}
+                  activeOpacity={0.8}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                >
+                  <Text style={[styles.segText, on && styles.segTextOn]} numberOfLines={1}>{f.label}</Text>
+                  {counts[f.key] > 0 ? (
+                    <View style={[styles.segCount, on && styles.segCountOn]}>
+                      <Text style={[styles.segCountText, on && styles.segCountTextOn]}>{counts[f.key]}</Text>
+                    </View>
+                  ) : null}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         ) : null}
         </>
       }
@@ -160,6 +190,8 @@ export default function ApplicationsScreen({ navigation }) {
 
           <ErrorState message={error} onRetry={() => fetchApps(true)} />
 
+        ) : apps.length > 0 ? (
+          <Text style={styles.filterEmpty}>Nothing here right now.</Text>
         ) :
         <View style={styles.empty}>
           <View style={styles.emptyIcon}>
@@ -178,11 +210,33 @@ export default function ApplicationsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   center: { flex: 1 },
   list:   { flexGrow: 1, padding: SPACING.md, backgroundColor: COLORS.background },
 
-  listHeader: { fontSize: 13, fontWeight: "700", color: COLORS.textSecondary, marginBottom: SPACING.sm },
+  loadingWrap: { flex: 1, backgroundColor: COLORS.background },
+
+  segment: {
+    flexDirection:   "row",
+    backgroundColor: COLORS.card,
+    borderRadius:    RADIUS.full,
+    borderWidth:     1,
+    borderColor:     COLORS.border,
+    padding:         3,
+    marginBottom:    SPACING.md,
+  },
+  segBtn: {
+    flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 5, paddingVertical: 7, borderRadius: RADIUS.full,
+  },
+  segBtnOn:       { backgroundColor: COLORS.primary },
+  segText:        { fontSize: 12, fontWeight: "800", color: COLORS.textSecondary },
+  segTextOn:      { color: "#FFF" },
+  segCount:       { minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, backgroundColor: COLORS.primaryLight, alignItems: "center", justifyContent: "center" },
+  segCountOn:     { backgroundColor: "rgba(255,255,255,0.25)" },
+  segCountText:   { fontSize: 10, fontWeight: "900", color: COLORS.primary },
+  segCountTextOn: { color: "#FFF" },
+  filterEmpty:    { textAlign: "center", color: COLORS.textMuted, fontSize: 13.5, fontWeight: "600", paddingTop: SPACING.xl },
 
   savedBlock: {
     backgroundColor: COLORS.primaryLight,
@@ -219,15 +273,8 @@ const styles = StyleSheet.create({
   bizLine:  { fontSize: 13, color: COLORS.textSecondary, marginTop: 1 },
   dateLine: { fontSize: 11.5, color: COLORS.textMuted, marginTop: 2 },
 
-  statusChip: {
-    flexDirection:     "row",
-    alignItems:        "center",
-    gap:               4,
-    borderRadius:      RADIUS.full,
-    paddingHorizontal: 9,
-    paddingVertical:   5,
-  },
-  statusText: { fontSize: 11.5, fontWeight: "800" },
+  cardClosed: { opacity: 0.72 },
+  stepper:    { marginTop: SPACING.md, paddingTop: SPACING.md, borderTopWidth: 1, borderTopColor: COLORS.border },
 
   chatBtn: {
     flexDirection:   "row",

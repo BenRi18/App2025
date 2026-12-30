@@ -8,7 +8,7 @@
 //
 // Not to be confused with the older `availability` field, which is how soon
 // they can start — that still lives on the Edit profile screen.
-import React, { useContext, useState, useCallback } from "react";
+import React, { useContext, useState, useCallback, useMemo } from "react";
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   ActivityIndicator, Alert, Switch,
@@ -16,7 +16,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
-import { useTheme } from "../../context/ThemeContext";
+import { useTheme, useThemedColors } from "../../context/ThemeContext";
 import { api } from "../../services/api";
 import { describeError } from "../../utils/errors";
 import { COLORS, SPACING, RADIUS } from "../../theme";
@@ -41,6 +41,8 @@ const PRESETS = [
 ];
 
 export default function AvailabilityScreen({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const { user, setUser } = useContext(AuthContext);
   const theme = useTheme();
 
@@ -223,7 +225,7 @@ export default function AvailabilityScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   safe:   { flex: 1, backgroundColor: COLORS.background },
   header: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",

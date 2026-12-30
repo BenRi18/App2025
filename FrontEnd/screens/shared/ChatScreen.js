@@ -1,9 +1,7 @@
 // FrontEnd/screens/shared/ChatScreen.js
 // Real-time chat using Socket.io + REST history with cursor pagination.
 // Params: { matchId, partnerName }
-import React, {
-  useEffect, useState, useContext, useRef, useCallback,
-} from "react";
+import React, { useEffect, useState, useContext, useRef, useCallback, useMemo } from "react";
 import {
   View, Text, TextInput, StyleSheet, FlatList, TouchableOpacity,
   KeyboardAvoidingView, Platform, ActivityIndicator, SafeAreaView,
@@ -15,8 +13,11 @@ import { getSocket }  from "../../services/socket";
 import { ErrorBanner } from "../../components/ErrorState";
 import { describeError } from "../../utils/errors";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
+import { useThemedColors } from "../../context/ThemeContext";
 
 export default function ChatScreen({ route, navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const { matchId, partnerName } = route.params || {};
   const { role }                 = useContext(AuthContext);
 
@@ -237,7 +238,7 @@ export default function ChatScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   center:    { flex: 1 },
 

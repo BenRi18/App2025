@@ -6,7 +6,7 @@
 // earned, via their dominant trait. That's the whole idea: the app arrives
 // already personalised, and this screen only exists for people who want to
 // overrule it.
-import React, { useContext, useState } from "react";
+import React, { useContext, useState, useMemo } from "react";
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   ActivityIndicator, Alert,
@@ -14,7 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
-import { useTheme } from "../../context/ThemeContext";
+import { useTheme, useThemedColors } from "../../context/ThemeContext";
 import { api } from "../../services/api";
 import { describeError } from "../../utils/errors";
 import TraitBloom, { dominantTrait, traitArchetype } from "../../components/TraitBloom";
@@ -24,6 +24,8 @@ import { THEME_LIST, themeKeyForTrait } from "../../constants/themes";
 import { COLORS, SPACING, RADIUS } from "../../theme";
 
 export default function AppearanceScreen({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const { user, setUser } = useContext(AuthContext);
   const live = useTheme();
 
@@ -223,7 +225,7 @@ export default function AppearanceScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   safe:   { flex: 1, backgroundColor: COLORS.background },
   header: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",

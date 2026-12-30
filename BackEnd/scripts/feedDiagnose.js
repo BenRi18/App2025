@@ -65,7 +65,8 @@ async function main() {
   const swipedJob = new Map(), legacyBiz = new Set();
   for (const s of swipes) {
     if (s.job_id) swipedJob.set(String(s.job_id), s.direction);
-    else legacyBiz.add(String(s.business_id));
+    // Same rule as the feed: only a job-less APPLICATION hides a whole business
+    else if (s.direction === "right") legacyBiz.add(String(s.business_id));
   }
   const hidden = new Set((user.hidden_businesses ?? []).map(String));
   const muted  = new Set(user.muted_archetypes ?? []);
@@ -89,7 +90,7 @@ async function main() {
     let why = null;
     if (!j.is_active)                    why = "listing is paused (is_active: false)";
     else if (swipedJob.has(id))          why = `already swiped ${swipedJob.get(id)}`;
-    else if (legacyBiz.has(biz))         why = "old business-level swipe hides all this business's jobs";
+    else if (legacyBiz.has(biz))         why = "old business-level application hides all this business's jobs";
     else if (hidden.has(biz))            why = "business hidden by user (\"Hide …\")";
     else if (j.archetype && muted.has(j.archetype)) why = `archetype "${j.archetype}" muted by user`;
     else if (pos && !coords)             why = "listing has no geo coordinates (invisible to the distance search)";

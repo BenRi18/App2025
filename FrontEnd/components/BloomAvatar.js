@@ -8,10 +8,11 @@
 //
 // Falls back to initials when there are no traits yet — a new account
 // shouldn't show an empty circle, and the fallback doubles as a nudge.
-import React from "react";
+import React, { useMemo } from "react";
 import { View, Text, StyleSheet, Image } from "react-native";
 import TraitBloom from "./TraitBloom";
 import { COLORS, RADIUS } from "../theme";
+import { useThemedColors } from "../context/ThemeContext";
 
 function initialsOf(name) {
   if (!name) return "?";
@@ -33,6 +34,8 @@ function initialsOf(name) {
 export default function BloomAvatar({
   traits, name, photoUri, size = 44, ring = false, style,
 }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const box = {
     width:           size,
     height:          size,
@@ -69,7 +72,7 @@ export default function BloomAvatar({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   initials: {
     color:      COLORS.primary,
     fontWeight: "700",

@@ -1,6 +1,6 @@
 // FrontEnd/screens/user/UserProfileScreen.js
 // Job-seeker profile: personal details, edit/change-password actions, logout.
-import React, { useEffect, useContext } from "react";
+import React, { useEffect, useContext, useMemo } from "react";
 import {
   View, Text, StyleSheet, ActivityIndicator,
   TouchableOpacity, ScrollView, Alert,
@@ -15,10 +15,12 @@ import DeleteAccountModal from "../../components/DeleteAccountModal";
 import TraitBloom, { traitArchetype } from "../../components/TraitBloom";
 import BloomAvatar from "../../components/BloomAvatar";
 import JobBackdrop from "../../components/JobBackdrop";
-import { useTheme } from "../../context/ThemeContext";
+import { useTheme, useThemedColors } from "../../context/ThemeContext";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
 
 export default function UserProfileScreen({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const { user, setUser, logout, token, loading: authLoading } = useContext(AuthContext);
   const theme = useTheme();
   const [pageLoading, setPageLoading] = React.useState(!user);
@@ -371,7 +373,7 @@ export default function UserProfileScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   center:    { flex: 1, alignItems: "center", justifyContent: "center" },
   errorText: { color: COLORS.danger, marginTop: SPACING.sm, fontSize: 14 },
   errorLogout: {

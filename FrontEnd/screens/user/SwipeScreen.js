@@ -2,7 +2,7 @@
 // Atlantic Light: personal greeting, horizon rule, toolbar (job count + CV),
 // the deck, and tap actions. Applications report honestly — a failed apply
 // says so and puts the job back in future feeds.
-import React, { useEffect, useState, useContext, useRef, useCallback } from "react";
+import React, { useEffect, useState, useContext, useRef, useCallback, useMemo } from "react";
 import {
   View, StyleSheet, Text, ActivityIndicator,
   Alert, TouchableOpacity, Platform,
@@ -14,25 +14,38 @@ import * as DocumentPicker from "expo-document-picker";
 import { Ionicons } from "@expo/vector-icons";
 import JobCard from "../../components/JobCard";
 import WhyModal from "../../components/WhyModal";
+import ForYouStrip from "../../components/ForYouStrip";
+import JobDetailsSheet from "../../components/JobDetailsSheet";
+import Celebration, { celebrateHaptic } from "../../components/Celebration";
+import { SkeletonJobCard } from "../../components/Skeleton";
 import { AuthContext } from "../../context/AuthContext";
 import { COLORS, SPACING, RADIUS, SHADOWS, TYPE } from "../../theme";
 import { API_URL } from "../../config";
 import { api, cvFormData } from "../../services/api";
+import { useThemedColors } from "../../context/ThemeContext";
 
-function greeting() {
-  const h = new Date().getHours();
-  if (h < 12) return "Good morning";
-  if (h < 19) return "Good afternoon";
-  return "Good evening";
-}
+// Mirrors FEED_RADIUS_KM in BackEnd/routes/jobs.js — what each setting really searches
+const RADIUS_KM = { "5km": 15, "10km": 25, "25km": 50, "any": 100 };
+const NEXT_DISTANCE = { "5km": "10km", "10km": "25km", "25km": "any" };
 
 export default function SwipeScreen({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const [feed, setFeed]               = useState([]);
   const [loading, setLoading]         = useState(true);
   const [location, setLocation]       = useState({ latitude: null, longitude: null });
   const [hasCV, setHasCV]             = useState(false);
-  const [showQuizBanner, setShowQuizBanner] = useState(false);
   const [firstName, setFirstName]     = useState(null);
+  const [me, setMe]                   = useState(null);
+  const [stats, setStats]             = useState({ applied: null, matches: null });
+  // The card open in the details sheet, or null
+  const [detailItem, setDetailItem]   = useState(null);
+  // Bumping .n fires a celebration burst with .message
+  const [burst, setBurst]             = useState({ n: 0, message: "" });
+  // The last skipped card, so it can be undone: { item, request }.
+  // Applications can't be undone — the CV has already gone to the business.
+  const [lastSkip, setLastSkip]       = useState(null);
+  const [widening, setWidening]       = useState(false);
   const [deckH, setDeckH]             = useState(0);
   const [topIndex, setTopIndex]       = useState(0);
   const [deckKey, setDeckKey]         = useState(0);
@@ -65,9 +78,17 @@ export default function SwipeScreen({ navigation }) {
       })
         .then(res => res.json())
         .then(me => {
-          setShowQuizBanner(!me?.traits);
+          if (!aliveRef.current || !me || me.error) return;
+          setMe(me);
           setHasCV(!!me?.cv_path);
           if (me?.name) setFirstName(me.name.split(" ")[0]);
+        })
+        .catch(() => {});
+      api.get("/swipes/stats")
+        .then(res => (res.ok ? res.json() : null))
+        .then(st => {
+          if (!aliveRef.current || !st) return;
+          setStats({ applied: st.applications ?? 0, matches: st.matches ?? 0 });
         })
         .catch(() => {});
     }
@@ -140,6 +161,7 @@ export default function SwipeScreen({ navigation }) {
       const res = await api.upload("/auth/me/cv", cvFormData(result.assets[0]));
       if (res.ok) {
         setHasCV(true);
+        setMe(m => (m ? { ...m, cv_path: m.cv_path || "uploaded" } : m));
         Alert.alert("CV saved", "Your CV is stored on your profile and will be used for every application. You can replace or remove it anytime from your Profile.");
       } else {
         const data = await res.json().catch(() => ({}));
@@ -168,6 +190,44 @@ export default function SwipeScreen({ navigation }) {
       }
     } catch {
       Alert.alert("Network problem", "Couldn't reach the server.");
+    }
+  };
+
+  // ── Undo the last skip: back on top of the deck ───────────────────────────
+  // Rebuilds the deck with the card first rather than using the swiper's own
+  // rewind, which only works while the deck is still on screen — this also
+  // works from the "all caught up" screen.
+  const undoSkip = async () => {
+    const skip = lastSkip;
+    if (!skip) return;
+    setLastSkip(null);
+    celebrateHaptic("light");
+    const id = skip.item.job.id;
+    swipedIds.current.delete(id);
+    replaceDeck([skip.item, ...feed.slice(topIndex).filter(x => x.job?.id !== id)]);
+    // Wait for the skip to be saved before removing it, or the two race and
+    // the job vanishes again on the next refresh
+    await skip.request;
+    api.delete(`/swipes/left/${id}`).catch(() => {});
+  };
+
+  // ── Deck ran out: look further away ───────────────────────────────────────
+  const currentDistance = me?.travel_distance || "25km";   // server default searches 50 km
+  const nextDistance = NEXT_DISTANCE[currentDistance];
+  const widenSearch = async () => {
+    if (!nextDistance) return;
+    setWidening(true);
+    try {
+      const res = await api.put("/auth/me", { travel_distance: nextDistance });
+      if (!res.ok) throw new Error("save failed");
+      const updated = await res.json().catch(() => null);
+      if (updated) setMe(updated);
+      setLoading(true);
+      fetchFeed();
+    } catch (err) {
+      Alert.alert("Couldn't change your distance", err?.message === "save failed" ? "Try again in a moment." : (err?.message ?? "Try again in a moment."));
+    } finally {
+      setWidening(false);
     }
   };
 
@@ -214,9 +274,10 @@ export default function SwipeScreen({ navigation }) {
     swipedIds.current.add(item.job.id);
 
     if (direction === "right") {
+      setLastSkip(null);
       if (!hasCV) {
         swipedIds.current.delete(item.job.id);
-        Alert.alert("No CV on file", "Tap the CV chip at the top to add your CV — you only need to do it once.");
+        Alert.alert("No CV on file", "Tap \"Add your CV\" at the top — you only need to do it once.");
         return;
       }
       // The CV is stored on the profile — no file upload per application
@@ -224,19 +285,10 @@ export default function SwipeScreen({ navigation }) {
       formData.append("businessId", item.business.id);
       formData.append("jobId", item.job.id);
       try {
-        const res = await fetch(`${API_URL}/swipes/right`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "multipart/form-data",
-          },
-          body: formData,
-        });
+        const res = await api.upload("/swipes/right", formData);
         if (res.ok) {
-          Alert.alert(
-            "Applied! 🎉",
-            `Your CV was sent to ${item.business.business_name} for "${item.job.job_title}".`
-          );
+          setBurst(b => ({ n: b.n + 1, message: `CV sent to ${item.business.business_name}` }));
+          setStats(st => ({ ...st, applied: (st.applied ?? 0) + 1 }));
         } else {
           const data = await res.json().catch(() => ({}));
           swipedIds.current.delete(item.job.id);
@@ -250,87 +302,44 @@ export default function SwipeScreen({ navigation }) {
         Alert.alert("Network problem", "Couldn't reach the server — this job will reappear next time your deck refreshes.");
       }
     } else {
-      fetch(`${API_URL}/swipes`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          business_id: item.business.id,
-          job_id:      item.job.id,
-          direction:   "left",
-        }),
+      const request = api.post("/swipes", {
+        business_id: item.business.id,
+        job_id:      item.job.id,
+        direction:   "left",
       }).catch(() => {});
+      setLastSkip({ item, request });
     }
   };
 
+  const name = firstName ?? user?.name?.split(" ")[0];
+
   if (loading) {
     return (
-      <SafeAreaView style={styles.center} edges={["top"]}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>Finding jobs near you…</Text>
+      <SafeAreaView style={styles.container} edges={["top"]}>
+        <ForYouStrip me={me} name={name} stats={stats} />
+        <SkeletonJobCard />
       </SafeAreaView>
     );
   }
 
   const remaining = Math.max(feed.length - topIndex, 0);
-  const name = firstName ?? user?.name?.split(" ")[0];
+
+  // The "next step" pill on the strip — each step opens where it's completed
+  const onStep = (key) => {
+    if (key === "cv")     return pickCV();
+    if (key === "quiz")   return navigation.navigate("Questionnaire");
+    if (key === "shifts") return navigation.navigate("Availability");
+    return navigation.navigate("EditProfile");   // photo, experience
+  };
+  const onStat = (key) => {
+    if (key === "applied") navigation.navigate("Applications");
+    if (key === "matches") navigation.navigate("Messages");
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
 
-      {/* Dashboard header */}
-      <View style={styles.header}>
-        <Text style={styles.eyebrow}>
-          {greeting()}{name ? ` · ${name}` : ""}
-        </Text>
-        <Text style={styles.title}>Find your next job.</Text>
-        <View style={styles.horizon}>
-          <View style={styles.horizonDash} />
-          <View style={styles.horizonLine} />
-        </View>
-      </View>
-
-      {/* Toolbar: jobs count + CV chip */}
-      <View style={styles.toolbar}>
-        <View style={styles.countPill}>
-          <Ionicons name="location" size={13} color={COLORS.primary} />
-          <Text style={styles.countText}>
-            {remaining} job{remaining !== 1 ? "s" : ""} near you
-          </Text>
-        </View>
-        <TouchableOpacity
-          style={[styles.cvChip, hasCV && styles.cvChipActive]}
-          onPress={hasCV ? undefined : pickCV}
-          activeOpacity={hasCV ? 1 : 0.8}
-        >
-          <Ionicons
-            name={hasCV ? "checkmark-circle" : "document-attach-outline"}
-            size={15}
-            color={hasCV ? COLORS.success : COLORS.primary}
-          />
-          <Text style={[styles.cvChipText, hasCV && { color: COLORS.success }]}>
-            {hasCV ? "CV on file" : "Add CV"}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Personality quiz banner */}
-      {showQuizBanner && (
-        <TouchableOpacity
-          style={styles.quizBanner}
-          activeOpacity={0.85}
-          onPress={() => navigation.navigate("Questionnaire")}
-        >
-          <Ionicons name="sparkles" size={18} color={COLORS.primary} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.quizBannerTitle}>Get better matches</Text>
-            <Text style={styles.quizBannerSub}>Take the 2-minute personality quiz</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.accent} />
-        </TouchableOpacity>
-      )}
+      <ForYouStrip me={me} name={name} stats={{ ...stats, nearby: remaining }} onStep={onStep} onStat={onStat} />
 
       {/* Deck or empty state */}
       {remaining === 0 ? (
@@ -339,13 +348,43 @@ export default function SwipeScreen({ navigation }) {
             <Ionicons name="sunny-outline" size={42} color={COLORS.primary} />
           </View>
           <Text style={styles.emptyTitle}>You're all caught up</Text>
-          <Text style={styles.emptySub}>
-            No new jobs right now — new listings appear here as businesses post them.
-          </Text>
-          <TouchableOpacity style={styles.refreshBtn} onPress={() => { setLoading(true); fetchFeed(); }}>
-            <Ionicons name="refresh" size={16} color="#FFF" />
-            <Text style={styles.refreshBtnText}>Refresh</Text>
-          </TouchableOpacity>
+
+          {/* With a known position the feed is distance-limited: offer the next ring out */}
+          {location.latitude && nextDistance ? (
+            <>
+              <Text style={styles.emptySub}>
+                No more jobs within {RADIUS_KM[currentDistance]} km right now.
+              </Text>
+              <TouchableOpacity style={styles.refreshBtn} onPress={widenSearch} disabled={widening} activeOpacity={0.85}>
+                {widening
+                  ? <ActivityIndicator size="small" color="#FFF" />
+                  : <Ionicons name="expand-outline" size={16} color="#FFF" />}
+                <Text style={styles.refreshBtnText}>Look within {RADIUS_KM[nextDistance]} km</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.textBtn} onPress={() => { setLoading(true); fetchFeed(); }}>
+                <Text style={styles.textBtnText}>Refresh</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <Text style={styles.emptySub}>
+                No new jobs right now — new listings appear here as businesses post them.
+              </Text>
+              <TouchableOpacity style={styles.refreshBtn} onPress={() => { setLoading(true); fetchFeed(); }}>
+                <Ionicons name="refresh" size={16} color="#FFF" />
+                <Text style={styles.refreshBtnText}>Refresh</Text>
+              </TouchableOpacity>
+            </>
+          )}
+
+          {lastSkip ? (
+            <TouchableOpacity style={styles.undoLink} onPress={undoSkip} activeOpacity={0.8}>
+              <Ionicons name="arrow-undo" size={14} color={COLORS.primary} />
+              <Text style={styles.undoLinkText} numberOfLines={1}>
+                Undo skip · {lastSkip.item.job?.job_title}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       ) : (
         <>
@@ -359,6 +398,7 @@ export default function SwipeScreen({ navigation }) {
               ref={swiperRef}
               cards={feed}
               renderCard={card => <JobCard item={card} onWhy={setWhyItem} />}
+              onTapCard={i => { celebrateHaptic("light"); setDetailItem(feed[i] ?? null); }}
               onSwipedLeft={i => handleSwipe(i, "left")}
               onSwipedRight={i => handleSwipe(i, "right")}
               onSwiped={i => { if (deckKey === deckKeyRef.current) setTopIndex(i + 1); }}
@@ -411,6 +451,16 @@ export default function SwipeScreen({ navigation }) {
 
           {/* Tap actions for the drag-averse */}
           <View style={styles.actions}>
+            <TouchableOpacity
+              style={[styles.smallBtn, !lastSkip && styles.btnDisabled]}
+              onPress={undoSkip}
+              disabled={!lastSkip}
+              activeOpacity={0.8}
+              accessibilityLabel={lastSkip ? `Undo skip: ${lastSkip.item.job?.job_title}` : "Nothing to undo"}
+            >
+              <Ionicons name="arrow-undo" size={19} color={lastSkip ? COLORS.primary : COLORS.textMuted} />
+            </TouchableOpacity>
+
             <TouchableOpacity style={styles.smallBtn} onPress={steerFeed} activeOpacity={0.8}>
               <Ionicons name="options-outline" size={19} color={COLORS.textMuted} />
             </TouchableOpacity>
@@ -443,6 +493,15 @@ export default function SwipeScreen({ navigation }) {
       )}
 
       {/* Mounted once for the whole deck, not per card */}
+      <JobDetailsSheet
+        item={detailItem}
+        saved={savedIds.has(detailItem?.job?.id)}
+        onClose={() => setDetailItem(null)}
+        onSkip={() => swiperRef.current?.swipeLeft()}
+        onSave={saveTop}
+        onApply={() => swiperRef.current?.swipeRight()}
+      />
+      <Celebration trigger={burst.n} message={burst.message} icon="paper-plane" />
       <WhyModal
         visible={!!whyItem}
         item={whyItem}
@@ -452,63 +511,11 @@ export default function SwipeScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   center:      { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.background, gap: SPACING.md },
   loadingText: { fontSize: 14, color: COLORS.textSecondary, fontWeight: "600" },
 
   container: { flex: 1, backgroundColor: COLORS.background },
-
-  header:  { paddingHorizontal: SPACING.md, paddingTop: SPACING.md },
-  eyebrow: { ...TYPE.eyebrow, marginBottom: 4 },
-  title:   { fontSize: 26, fontWeight: "900", letterSpacing: -0.5, color: COLORS.textPrimary },
-  horizon:     { flexDirection: "row", alignItems: "center", gap: 6, marginTop: SPACING.sm },
-  horizonDash: { width: 22, height: 3, borderRadius: 2, backgroundColor: COLORS.accent },
-  horizonLine: { width: 80, height: 1.5, borderRadius: 1, backgroundColor: COLORS.primaryLight },
-
-  toolbar: {
-    flexDirection:     "row",
-    alignItems:        "center",
-    justifyContent:    "space-between",
-    paddingHorizontal: SPACING.md,
-    marginTop:         SPACING.md,
-  },
-  countPill: {
-    flexDirection:     "row",
-    alignItems:        "center",
-    gap:               5,
-    backgroundColor:   COLORS.primaryLight,
-    borderRadius:      RADIUS.full,
-    paddingHorizontal: 11,
-    paddingVertical:   6,
-  },
-  countText: { fontSize: 12.5, fontWeight: "700", color: COLORS.primary },
-  cvChip: {
-    flexDirection:     "row",
-    alignItems:        "center",
-    gap:               5,
-    backgroundColor:   COLORS.card,
-    borderWidth:       1.5,
-    borderColor:       COLORS.border,
-    borderRadius:      RADIUS.full,
-    paddingHorizontal: 12,
-    paddingVertical:   6,
-  },
-  cvChipActive: { borderColor: COLORS.success, backgroundColor: COLORS.successLight },
-  cvChipText:   { fontSize: 12.5, fontWeight: "700", color: COLORS.primary },
-
-  quizBanner: {
-    flexDirection:     "row",
-    alignItems:        "center",
-    gap:               SPACING.sm,
-    backgroundColor:   COLORS.primaryLight,
-    borderRadius:      RADIUS.md,
-    paddingVertical:   SPACING.sm + 2,
-    paddingHorizontal: SPACING.md,
-    marginHorizontal:  SPACING.md,
-    marginTop:         SPACING.sm,
-  },
-  quizBannerTitle: { color: COLORS.primaryDark, fontWeight: "800", fontSize: 13.5 },
-  quizBannerSub:   { color: COLORS.textSecondary, fontSize: 12, marginTop: 1 },
 
   deckWrap: { flex: 1 },
 
@@ -562,4 +569,13 @@ const styles = StyleSheet.create({
     ...SHADOWS.sm,
   },
   refreshBtnText: { color: "#FFF", fontSize: 14, fontWeight: "700" },
+  textBtn:      { marginTop: SPACING.sm, paddingVertical: 8, paddingHorizontal: 16 },
+  textBtnText:  { color: COLORS.textSecondary, fontSize: 13.5, fontWeight: "700" },
+  undoLink: {
+    flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "90%",
+    marginTop: SPACING.lg, paddingVertical: 8, paddingHorizontal: 14,
+    borderRadius: RADIUS.full, backgroundColor: COLORS.primaryLight,
+  },
+  undoLinkText: { color: COLORS.primary, fontSize: 13, fontWeight: "800", flexShrink: 1 },
+  btnDisabled:  { opacity: 0.4 },
 });

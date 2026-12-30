@@ -309,12 +309,15 @@ router.get("/feed", authMiddleware, async (req, res, next) => {
     // 2 — What the user has already swiped on
     const swipes = await Swipe
       .find({ user_id: req.user.id })
-      .select("business_id job_id");
+      .select("business_id job_id direction");
     const swipedJobIds        = new Set();
     const fullySwipedBizIds   = new Set();
     for (const s of swipes) {
       if (s.job_id) swipedJobIds.add(s.job_id.toString());
-      else          fullySwipedBizIds.add(s.business_id.toString());   // legacy
+      // Legacy business-level swipes. Only applications hide the whole
+      // business now: job-less SKIPS were mostly a bug (POST /swipes dropped
+      // job_id), so they meant "not this one job", never "not this business".
+      else if (s.direction === "right") fullySwipedBizIds.add(s.business_id.toString());
     }
 
     // 3 — Candidate jobs: active, not yet swiped, business not legacy-swiped.

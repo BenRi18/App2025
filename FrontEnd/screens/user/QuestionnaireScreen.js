@@ -2,7 +2,7 @@
 // "Job Personality" quiz — one question per card, tap to answer, auto-advance.
 // Answers are posted to /questionnaire; the backend computes a trait vector
 // used to rank the swipe deck (see BackEnd/utils/traitMatch.js).
-import React, { useEffect, useState, useContext, useRef } from "react";
+import React, { useEffect, useState, useContext, useRef, useMemo } from "react";
 import {
   View, Text, StyleSheet, TouchableOpacity,
   ActivityIndicator, Animated, Alert,
@@ -12,6 +12,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
 
 import { API_URL } from "../../config";
+import { useThemedColors } from "../../context/ThemeContext";
 
 // Friendly labels for the trait keys the backend returns
 const TRAIT_LABELS = {
@@ -26,6 +27,8 @@ const TRAIT_LABELS = {
 };
 
 export default function QuestionnaireScreen({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   // Cancel the queued advance if the screen unmounts mid-animation
   const advanceTimer = useRef(null);
   useEffect(() => () => clearTimeout(advanceTimer.current), []);
@@ -232,7 +235,7 @@ export default function QuestionnaireScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

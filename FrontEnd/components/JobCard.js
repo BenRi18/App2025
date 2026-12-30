@@ -2,12 +2,13 @@
 // One swipe card per job listing — Atlantic Light. The job title is the hero;
 // the business is context; the horizon rule (coral dash meeting teal line) is
 // the signature. Feed item shape: { job, business, match_score }.
-import React from "react";
+import React, { useMemo } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import JobBackdrop from "./JobBackdrop";
 import { getBackdrop, suggestBackdrop } from "../constants/backdrops";
 import { COLORS, SPACING, RADIUS, SHADOWS, TYPE } from "../theme";
+import { useThemedColors } from "../context/ThemeContext";
 
 /**
  * @param onWhy  optional — when given, a small "why" button appears on the
@@ -15,6 +16,8 @@ import { COLORS, SPACING, RADIUS, SHADOWS, TYPE } from "../theme";
  *               so it isn't mounted once per card in the stack.
  */
 export default function JobCard({ item, onWhy }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const { job, business, match_score, distance_km, match_reasons } = item;
 
   // The business's chosen backdrop, falling back to one suggested by the
@@ -153,7 +156,7 @@ export default function JobCard({ item, onWhy }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   card: {
     backgroundColor: COLORS.card,
     borderRadius:    RADIUS.xl,
@@ -171,7 +174,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom:   SPACING.sm,
   },
-  eyebrow: { ...TYPE.eyebrow },
+  eyebrow: { ...TYPE.eyebrow, color: COLORS.primary },
   scoreBadge: {
     flexDirection:     "row",
     alignItems:        "center",

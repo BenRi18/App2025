@@ -2,13 +2,15 @@
 // Full-screen celebratory overlay shown when a new match arrives via socket.
 // Payload shape (from backend new_match event):
 //   { matchId, job: {id,title,type}|null, business: {id,name,avatar}, user: {id,name,avatar} }
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState, useMemo } from "react";
 import {
   Modal, View, Text, StyleSheet, TouchableOpacity, Image, Animated,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import Celebration from "./Celebration";
 import { API_URL } from "../services/api";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../theme";
+import { useThemedColors } from "../context/ThemeContext";
 
 function initials(name = "") {
   return name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2) || "?";
@@ -20,6 +22,8 @@ function toUrl(path) {
 }
 
 function Avatar({ name, avatar, style }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const url = toUrl(avatar);
   return url ? (
     <Image source={{ uri: url }} style={[styles.avatar, style]} />
@@ -31,8 +35,11 @@ function Avatar({ name, avatar, style }) {
 }
 
 export default function MatchModal({ match, onMessage, onDismiss }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const scale = useRef(new Animated.Value(0.6)).current;
   const fade  = useRef(new Animated.Value(0)).current;
+  const [burst, setBurst] = useState(0);
 
   useEffect(() => {
     if (!match) return;
@@ -42,6 +49,7 @@ export default function MatchModal({ match, onMessage, onDismiss }) {
       Animated.spring(scale, { toValue: 1, friction: 5, tension: 60, useNativeDriver: true }),
       Animated.timing(fade,  { toValue: 1, duration: 250, useNativeDriver: true }),
     ]).start();
+    setBurst(n => n + 1);
   }, [match, scale, fade]);
 
   if (!match) return null;
@@ -83,12 +91,13 @@ export default function MatchModal({ match, onMessage, onDismiss }) {
             <Text style={styles.secondaryBtnText}>Keep Swiping</Text>
           </TouchableOpacity>
         </Animated.View>
+        <Celebration trigger={burst} />
       </View>
     </Modal>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   backdrop: {
     flex:            1,
     backgroundColor: "rgba(23, 40, 42, 0.78)",

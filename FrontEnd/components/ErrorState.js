@@ -6,12 +6,15 @@
 // "Couldn't load your applications" look identical if you only handle one of
 // them — and the user is left thinking they have no data when really the
 // request failed.
-import React from "react";
+import React, { useMemo } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, SPACING, RADIUS } from "../theme";
+import { useThemedColors } from "../context/ThemeContext";
 
 export default function ErrorState({ message, onRetry, compact = false }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   return (
     <View style={[styles.wrap, compact && styles.compact]}>
       <View style={styles.icon}>
@@ -31,6 +34,8 @@ export default function ErrorState({ message, onRetry, compact = false }) {
 
 /** Inline one-line variant for forms and small surfaces. */
 export function ErrorBanner({ message, onDismiss }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   if (!message) return null;
   return (
     <View style={styles.banner}>
@@ -45,7 +50,7 @@ export function ErrorBanner({ message, onDismiss }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   wrap: {
     flex: 1, alignItems: "center", justifyContent: "center",
     paddingHorizontal: SPACING.xl, paddingTop: 60,

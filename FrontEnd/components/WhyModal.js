@@ -8,11 +8,11 @@
 // between a ranking people trust and one they assume is rigged.
 //
 // Reads `match_explain`, which the backend ranker builds in utils/matchScore.js.
-import React from "react";
+import React, { useMemo } from "react";
 import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../theme";
-import { useTheme } from "../context/ThemeContext";
+import { useTheme, useThemedColors } from "../context/ThemeContext";
 
 /** Strength bands — a bar alone doesn't say whether 0.6 is good. */
 function band(strength) {
@@ -23,6 +23,8 @@ function band(strength) {
 }
 
 export default function WhyModal({ visible, onClose, item }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const theme   = useTheme();
   const rows    = item?.match_explain ?? [];
   const score   = item?.match_score;
@@ -117,7 +119,7 @@ export default function WhyModal({ visible, onClose, item }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(12,20,22,0.45)",

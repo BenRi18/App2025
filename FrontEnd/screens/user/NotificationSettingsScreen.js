@@ -7,7 +7,7 @@
 // a traveller in Auckland at 05:00. The device reports its own UTC offset here
 // and the server suppresses against that, which is what makes the worldwide
 // pivot actually liveable.
-import React, { useContext, useState } from "react";
+import React, { useContext, useState, useMemo } from "react";
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   ActivityIndicator, Alert, Switch, Platform,
@@ -15,7 +15,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
-import { useTheme } from "../../context/ThemeContext";
+import { useTheme, useThemedColors } from "../../context/ThemeContext";
 import { api } from "../../services/api";
 import { describeError } from "../../utils/errors";
 import { COLORS, SPACING, RADIUS } from "../../theme";
@@ -34,6 +34,8 @@ const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const fmtHour = (h) => `${String(h).padStart(2, "0")}:00`;
 
 export default function NotificationSettingsScreen({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const { user, setUser } = useContext(AuthContext);
   const theme = useTheme();
 
@@ -253,7 +255,7 @@ export default function NotificationSettingsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   safe:   { flex: 1, backgroundColor: COLORS.background },
   header: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
