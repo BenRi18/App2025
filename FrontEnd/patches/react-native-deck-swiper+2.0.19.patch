@@ -1,0 +1,21 @@
+diff --git a/node_modules/react-native-deck-swiper/Swiper.js b/node_modules/react-native-deck-swiper/Swiper.js
+index ba9fafe..c35fbee 100644
+--- a/node_modules/react-native-deck-swiper/Swiper.js
++++ b/node_modules/react-native-deck-swiper/Swiper.js
+@@ -1,5 +1,5 @@
+ import React, { Component } from 'react'
+-import { PanResponder, Text, View, Dimensions, Animated, InteractionManager } from 'react-native'
++import { PanResponder, Text, View, Dimensions, Animated } from 'react-native'
+ import PropTypes from 'prop-types'
+ import isEqual from 'lodash/isEqual'
+ 
+@@ -88,7 +88,8 @@ class Swiper extends Component {
+ 
+   componentWillUnmount = () => {
+     this._mounted = false;
+-    InteractionManager.runAfterInteractions(this.componentWillUnmountAfterInteractions.bind(this));
++    // InteractionManager was removed in React Native 0.88; clean up right away.
++    this.componentWillUnmountAfterInteractions();
+   }
+ 
+   getCardStyle = () => {
