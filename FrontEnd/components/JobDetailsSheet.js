@@ -158,8 +158,8 @@ export default function JobDetailsSheet({ item, saved, onClose, onSkip, onSave, 
             ) : null}
             {job.salary_range ? (
               <View style={[styles.chip, { backgroundColor: C.accentLight }]}>
-                <Ionicons name="cash-outline" size={12} color={C.accent} />
-                <Text style={[styles.chipText, { color: C.accent }]}>{job.salary_range}</Text>
+                <Ionicons name="cash-outline" size={12} color={C.accentText} />
+                <Text style={[styles.chipText, { color: C.accentText }]}>{job.salary_range}</Text>
               </View>
             ) : null}
           </View>
@@ -168,7 +168,7 @@ export default function JobDetailsSheet({ item, saved, onClose, onSkip, onSave, 
             <Section icon="sparkles-outline" title="Why it fits you">
               {match_reasons.map(r => (
                 <View key={r.text} style={styles.reasonRow}>
-                  <Ionicons name={`${r.icon}-outline`} size={14} color={C.accent} />
+                  <Ionicons name={`${r.icon}-outline`} size={14} color={C.accentText} />
                   <Text style={[styles.reasonText, { color: C.textSecondary }]}>{r.text}</Text>
                 </View>
               ))}
@@ -193,7 +193,7 @@ export default function JobDetailsSheet({ item, saved, onClose, onSkip, onSave, 
                         style={[styles.day, { backgroundColor: on ? C.primary : C.background, borderColor: on ? C.primary : C.border }]}
                         accessibilityLabel={`${k} ${on ? "yes" : "no"}`}
                       >
-                        <Text style={[styles.dayText, { color: on ? "#FFF" : C.textMuted }]}>{l}</Text>
+                        <Text style={[styles.dayText, { color: on ? C.onPrimary : C.textMuted }]}>{l}</Text>
                       </View>
                     );
                   })}
@@ -262,8 +262,8 @@ export default function JobDetailsSheet({ item, saved, onClose, onSkip, onSave, 
             activeOpacity={0.85}
             accessibilityLabel="Apply to this job"
           >
-            <Text style={styles.applyText}>Apply</Text>
-            <Ionicons name="arrow-forward" size={17} color="#FFF" />
+            <Text style={[styles.applyText, { color: C.onAccent }]}>Apply</Text>
+            <Ionicons name="arrow-forward" size={17} color={C.onAccent} />
           </TouchableOpacity>
         </View>
       </Animated.View>

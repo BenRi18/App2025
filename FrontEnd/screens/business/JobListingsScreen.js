@@ -1,6 +1,6 @@
 // FrontEnd/screens/business/JobListingsScreen.js
 // Full CRUD for job listings: list, create, edit, toggle active/inactive, delete.
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import {
   View, FlatList, Text, StyleSheet, TouchableOpacity,
   ActivityIndicator, RefreshControl, Alert, TextInput,
@@ -9,9 +9,12 @@ import {
 import * as Location from "expo-location";
 import BackdropPicker from "../../components/BackdropPicker";
 import { suggestBackdrop } from "../../constants/backdrops";
+import LanguagePicker from "../../components/LanguagePicker";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../../services/api";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
+import { useThemedColors } from "../../context/ThemeContext";
+import { SkeletonRows } from "../../components/Skeleton";
 
 const JOB_TYPES = ["full-time", "part-time", "casual"];
 
@@ -23,9 +26,12 @@ const EMPTY_FORM = {
   location:        null,   // { lat, lng, label } — precise place of work
   role_answers:    [],     // [{ questionId, optionId }] — role personality profile
   backdrop:        null,   // chosen backdrop id; null = suggested from archetype
+  languages_required: [],  // languages the role genuinely needs — scored in matching
 };
 
 export default function JobListingsScreen() {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const [jobs,      setJobs]      = useState([]);
   const [loading,   setLoading]   = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -113,6 +119,7 @@ export default function JobListingsScreen() {
       location:        job.location?.lat != null ? job.location : null,
       role_answers:    Array.isArray(job.role_answers) ? job.role_answers : [],
       backdrop:        job.backdrop ?? null,
+      languages_required: Array.isArray(job.languages_required) ? job.languages_required : [],
     });
     setFormError("");
     setModalVisible(true);
@@ -238,7 +245,7 @@ export default function JobListingsScreen() {
   return (
     <>
       {loading ? (
-        <ActivityIndicator size="large" color={COLORS.primary} style={styles.center} />
+        <View style={{ flex: 1, backgroundColor: COLORS.background }}><SkeletonRows count={4} /></View>
       ) : (
         <View style={{ flex: 1 }}>
           <FlatList
@@ -365,6 +372,16 @@ export default function JobListingsScreen() {
                 </Text>
               )}
 
+              {/* Languages the role needs */}
+              <Text style={[styles.label, { marginTop: SPACING.md }]}>Languages Needed</Text>
+              <Text style={styles.backdropIntro}>
+                Only the ones the role genuinely needs. Candidates who speak them rank higher.
+              </Text>
+              <LanguagePicker
+                value={form.languages_required}
+                onChange={(list) => setForm(f => ({ ...f, languages_required: list }))}
+              />
+
               {/* Backdrop */}
               <Text style={[styles.label, { marginTop: SPACING.md }]}>Card Backdrop</Text>
               <Text style={styles.backdropIntro}>
@@ -451,7 +468,7 @@ export default function JobListingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   backdropIntro: { fontSize: 12.5, color: COLORS.textSecondary, lineHeight: 18, marginTop: 2, marginBottom: SPACING.sm },
   roleHeader:   { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginTop: SPACING.md },
   roleOptional: { fontSize: 11.5, color: COLORS.textMuted, fontWeight: "600" },

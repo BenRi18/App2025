@@ -329,7 +329,7 @@ export default function SwipeScreen({ navigation }) {
     if (key === "cv")     return pickCV();
     if (key === "quiz")   return navigation.navigate("Questionnaire");
     if (key === "shifts") return navigation.navigate("Availability");
-    return navigation.navigate("EditProfile");   // photo, experience
+    return navigation.navigate("EditProfile");   // photo, experience, languages
   };
   const onStat = (key) => {
     if (key === "applied") navigation.navigate("Applications");
@@ -357,8 +357,8 @@ export default function SwipeScreen({ navigation }) {
               </Text>
               <TouchableOpacity style={styles.refreshBtn} onPress={widenSearch} disabled={widening} activeOpacity={0.85}>
                 {widening
-                  ? <ActivityIndicator size="small" color="#FFF" />
-                  : <Ionicons name="expand-outline" size={16} color="#FFF" />}
+                  ? <ActivityIndicator size="small" color={COLORS.onPrimary} />
+                  : <Ionicons name="expand-outline" size={16} color={COLORS.onPrimary} />}
                 <Text style={styles.refreshBtnText}>Look within {RADIUS_KM[nextDistance]} km</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.textBtn} onPress={() => { setLoading(true); fetchFeed(); }}>
@@ -371,7 +371,7 @@ export default function SwipeScreen({ navigation }) {
                 No new jobs right now — new listings appear here as businesses post them.
               </Text>
               <TouchableOpacity style={styles.refreshBtn} onPress={() => { setLoading(true); fetchFeed(); }}>
-                <Ionicons name="refresh" size={16} color="#FFF" />
+                <Ionicons name="refresh" size={16} color={COLORS.onPrimary} />
                 <Text style={styles.refreshBtnText}>Refresh</Text>
               </TouchableOpacity>
             </>
@@ -434,7 +434,7 @@ export default function SwipeScreen({ navigation }) {
                   title: "APPLY",
                   style: {
                     label: {
-                      color: COLORS.accent, fontSize: 24, fontWeight: "900",
+                      color: COLORS.accentText, fontSize: 24, fontWeight: "900",
                       letterSpacing: 2, borderWidth: 2.5, borderColor: COLORS.accent,
                       borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4,
                     },
@@ -486,7 +486,7 @@ export default function SwipeScreen({ navigation }) {
               onPress={() => swiperRef.current?.swipeRight()}
               activeOpacity={0.85}
             >
-              <Ionicons name="checkmark" size={30} color="#FFF" />
+              <Ionicons name="checkmark" size={30} color={COLORS.onAccent} />
             </TouchableOpacity>
           </View>
         </>
@@ -568,7 +568,7 @@ const makeStyles = (COLORS) => StyleSheet.create({
     paddingHorizontal: 22, paddingVertical: 11, marginTop: SPACING.lg,
     ...SHADOWS.sm,
   },
-  refreshBtnText: { color: "#FFF", fontSize: 14, fontWeight: "700" },
+  refreshBtnText: { color: COLORS.onPrimary, fontSize: 14, fontWeight: "700" },
   textBtn:      { marginTop: SPACING.sm, paddingVertical: 8, paddingHorizontal: 16 },
   textBtnText:  { color: COLORS.textSecondary, fontSize: 13.5, fontWeight: "700" },
   undoLink: {

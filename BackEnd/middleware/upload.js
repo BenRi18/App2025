@@ -12,7 +12,7 @@
 
 import multer           from "multer";
 import multerS3         from "multer-s3";
-import { S3Client, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, DeleteObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import path             from "path";
 import fs               from "fs";
 
@@ -112,6 +112,48 @@ export function filePath(file) {
 }
 
 /**
+ * The object key inside the bucket for a stored S3/R2 URL.
+ * Path-style (R2): https://<acct>.r2.cloudflarestorage.com/<bucket>/avatars/x.jpg
+ * Host-style (AWS): https://<bucket>.s3.<region>.amazonaws.com/avatars/x.jpg
+ */
+export function storageKey(stored) {
+  const key = new URL(stored).pathname.replace(/^\/+/, "")
+    .replace(new RegExp(`^${process.env.S3_BUCKET}/`), "");
+  return decodeURIComponent(key);
+}
+
+/**
+ * GET /media/avatars/:file — streams a profile photo out of the bucket.
+ *
+ * The bucket is private (it also holds CVs), so the URL multer-s3 stores is
+ * the storage API address, which needs our keys to read — the app's <Image>
+ * can't load it. The server reads it instead and passes it on. Only the
+ * avatars/ folder is reachable here; CVs never are.
+ */
+export async function serveAvatar(req, res, next) {
+  const file = req.params.file;
+  if (!useS3 || !/^[\w.-]+$/.test(file || "")) return res.status(404).end();
+  try {
+    const obj = await s3.send(new GetObjectCommand({
+      Bucket: process.env.S3_BUCKET,
+      Key:    `avatars/${file}`,
+    }));
+    res.set("Content-Type", obj.ContentType || "image/jpeg");
+    if (obj.ContentLength) res.set("Content-Length", String(obj.ContentLength));
+    // Every upload gets a new file name, so a photo at a given URL never
+    // changes — phones can cache it for a long time
+    res.set("Cache-Control", "public, max-age=31536000, immutable");
+    // helmet's default (same-origin) would block the image in web builds
+    res.set("Cross-Origin-Resource-Policy", "cross-origin");
+    obj.Body.on("error", next);
+    obj.Body.pipe(res);
+  } catch (err) {
+    if (err?.name === "NoSuchKey" || err?.$metadata?.httpStatusCode === 404) return res.status(404).end();
+    next(err);
+  }
+}
+
+/**
  * Delete a stored file, whichever backend holds it. Best-effort: a missing
  * file is not an error. Accepts the same string filePath() returned —
  * an S3/R2 URL or a local disk path.
@@ -120,12 +162,9 @@ export async function deleteFile(stored) {
   if (!stored) return;
   try {
     if (useS3 && /^https?:\/\//.test(stored)) {
-      // Key is everything after the bucket host
-      const key = new URL(stored).pathname.replace(/^\/+/, "")
-        .replace(new RegExp(`^${process.env.S3_BUCKET}/`), "");
       await s3.send(new DeleteObjectCommand({
         Bucket: process.env.S3_BUCKET,
-        Key:    decodeURIComponent(key),
+        Key:    storageKey(stored),
       }));
     } else {
       await fs.promises.unlink(stored);

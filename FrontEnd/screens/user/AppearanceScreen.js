@@ -20,7 +20,8 @@ import { describeError } from "../../utils/errors";
 import TraitBloom, { dominantTrait, traitArchetype } from "../../components/TraitBloom";
 import JobBackdrop from "../../components/JobBackdrop";
 import { BACKDROPS, BACKDROP_CATEGORIES } from "../../constants/backdrops";
-import { THEME_LIST, themeKeyForTrait } from "../../constants/themes";
+import { THEME_LIST, themeKeyForTrait, paletteFor } from "../../constants/themes";
+import { COLORS as BASE_COLORS } from "../../theme";
 import { COLORS, SPACING, RADIUS } from "../../theme";
 
 export default function AppearanceScreen({ navigation }) {
@@ -39,7 +40,10 @@ export default function AppearanceScreen({ navigation }) {
   const [saving,   setSaving]   = useState(false);
 
   const activeKey = themeKey ?? earnedKey;
-  const preview   = THEME_LIST.find((t) => t.key === activeKey) ?? live;
+  // The previewed theme in the current light/dark mode, so the preview card
+  // shows what the app will actually look like
+  const previewTheme = THEME_LIST.find((t) => t.key === activeKey) ?? live;
+  const preview      = useMemo(() => paletteFor(previewTheme, BASE_COLORS, live.dark), [previewTheme, live.dark]);
 
   const save = async () => {
     setSaving(true);
@@ -92,15 +96,45 @@ export default function AppearanceScreen({ navigation }) {
           )}
           <View style={styles.chipRow}>
             <View style={[styles.chip, { backgroundColor: preview.primary }]}>
-              <Text style={styles.chipTxt}>Apply</Text>
+              <Text style={[styles.chipTxt, { color: preview.onPrimary }]}>Apply</Text>
             </View>
             <View style={[styles.chip, { backgroundColor: preview.accent }]}>
-              <Text style={styles.chipTxt}>Match</Text>
+              <Text style={[styles.chipTxt, { color: preview.onAccent }]}>Match</Text>
             </View>
           </View>
         </View>
 
         {/* ── Theme ─────────────────────────────────────────────────────── */}
+        {/* Light / dark — saved on this phone straight away, no Save needed */}
+        <Text style={styles.section}>MODE</Text>
+        <View style={styles.modeRow} accessibilityRole="radiogroup">
+          {[
+            { key: "system", label: "System", icon: "phone-portrait-outline" },
+            { key: "light",  label: "Light",  icon: "sunny-outline" },
+            { key: "dark",   label: "Dark",   icon: "moon-outline" },
+          ].map(m => {
+            const on = live.appearance === m.key;
+            return (
+              <TouchableOpacity
+                key={m.key}
+                style={[styles.modeBtn, on && styles.modeBtnOn]}
+                onPress={() => live.setAppearance(m.key)}
+                activeOpacity={0.8}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+              >
+                <Ionicons name={m.icon} size={16} color={on ? COLORS.onPrimary : COLORS.textSecondary} />
+                <Text style={[styles.modeText, on && styles.modeTextOn]}>{m.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        <Text style={styles.sectionHint}>
+          {live.appearance === "system"
+            ? `Follows your phone — ${live.dark ? "dark" : "light"} right now.`
+            : "Applies on this phone only."}
+        </Text>
+
         <Text style={styles.section}>COLOUR</Text>
 
         <TouchableOpacity
@@ -248,6 +282,22 @@ const makeStyles = (COLORS) => StyleSheet.create({
   },
   chipTxt: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
 
+  modeRow: {
+    flexDirection:   "row",
+    gap:             6,
+    backgroundColor: COLORS.card,
+    borderRadius:    RADIUS.full,
+    borderWidth:     1,
+    borderColor:     COLORS.border,
+    padding:         4,
+  },
+  modeBtn: {
+    flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 6, paddingVertical: 9, borderRadius: RADIUS.full,
+  },
+  modeBtnOn:  { backgroundColor: COLORS.primary },
+  modeText:   { fontSize: 13, fontWeight: "800", color: COLORS.textSecondary },
+  modeTextOn: { color: COLORS.onPrimary },
   section: {
     fontSize: 11, letterSpacing: 1.1, fontWeight: "700",
     color: COLORS.textMuted, marginTop: SPACING.lg, marginBottom: SPACING.sm,

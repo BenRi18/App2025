@@ -1,5 +1,5 @@
 // FrontEnd/screens/auth/LoginScreen.js
-import React, { useState, useContext } from "react";
+import React, { useState, useContext, useMemo } from "react";
 import {
   View, Text, TextInput, StyleSheet, TouchableOpacity,
   ActivityIndicator, SafeAreaView, KeyboardAvoidingView,
@@ -9,8 +9,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
 import { API_URL }     from "../../services/api";
 import { COLORS, SPACING, RADIUS, SHADOWS, TYPE } from "../../theme";
+import { useThemedColors } from "../../context/ThemeContext";
 
 export default function LoginScreen({ route, navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const { role }                        = route.params || {};
   const [email, setEmail]               = useState("");
   const [password, setPassword]         = useState("");
@@ -144,14 +147,14 @@ export default function LoginScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   inner:     { padding: SPACING.lg, paddingBottom: 40 },
 
   back:     { flexDirection: "row", alignItems: "center", marginBottom: SPACING.xl },
   backText: { color: COLORS.primary, fontWeight: "600", marginLeft: 2, fontSize: 15 },
 
-  roleEyebrow: { ...TYPE.eyebrow, marginBottom: 6 },
+  roleEyebrow: { ...TYPE.eyebrow, color: COLORS.primary, marginBottom: 6 },
   title:       { fontSize: 32, fontWeight: "900", letterSpacing: -0.7, color: COLORS.textPrimary, marginBottom: SPACING.sm },
   horizon:     { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: SPACING.xl },
   horizonDash: { width: 26, height: 3, borderRadius: 2, backgroundColor: COLORS.accent },

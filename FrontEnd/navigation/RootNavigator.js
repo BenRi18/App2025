@@ -1,13 +1,14 @@
 // FrontEnd/navigation/RootNavigator.js
 // Root navigator — handles auth gate + all push screens (Chat, EditProfile, etc.)
-import React, { useContext }          from "react";
+import React, { useContext, useMemo } from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { NavigationContainer }        from "@react-navigation/native";
+import { NavigationContainer, DefaultTheme, DarkTheme } from "@react-navigation/native";
 import { ActivityIndicator, View }    from "react-native";
 import { LinkingConfiguration }       from "./LinkingConfiguration";
 
 import { AuthContext } from "../context/AuthContext";
 import { COLORS }      from "../theme";
+import { useThemedColors } from "../context/ThemeContext";
 
 // ── Auth screens ────────────────────────────────────────────────────────────
 import RoleSelection       from "../screens/auth/RoleSelection";
@@ -37,6 +38,16 @@ const HEADER_OPTS = {
 
 export default function RootNavigator() {
   const { token, role, loading } = useContext(AuthContext);
+  // The navigator paints the space behind every screen (and during
+  // transitions) — without this, dark mode flashes white between screens
+  const C = useThemedColors();
+  const navTheme = useMemo(() => {
+    const base = C.dark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: { ...base.colors, primary: C.primary, background: C.background, card: C.card, text: C.textPrimary, border: C.border, notification: C.accent },
+    };
+  }, [C]);
 
   // A session is only usable if we know WHICH app it belongs to. Previously
   // the business app was the else branch, so any token with a missing or
@@ -47,14 +58,14 @@ export default function RootNavigator() {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: C.background }}>
+        <ActivityIndicator size="large" color={C.primary} />
       </View>
     );
   }
 
   return (
-    <NavigationContainer linking={LinkingConfiguration}>
+    <NavigationContainer linking={LinkingConfiguration} theme={navTheme}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {!signedIn ? (
           // ── Auth group ────────────────────────────────────────────────────

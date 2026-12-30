@@ -14,7 +14,7 @@ import RequirementsScreen     from "../components/RequirementsScreen";
 import { missingRequirements } from "../utils/profileRequirements";
 import { useUnreadCount } from "../hooks/useUnreadCount";
 import { api } from "../services/api";
-import { COLORS } from "../theme";
+import { useThemedColors } from "../context/ThemeContext";
 
 const Tab = createBottomTabNavigator();
 
@@ -22,6 +22,7 @@ const Tab = createBottomTabNavigator();
 const BUSINESS_ICONS = { Profile: "store" };
 
 export default function BusinessApp() {
+  const COLORS = useThemedColors();
   const unread = useUnreadCount();
 
   // ── Requirements gate ──────────────────────────────────────────────────────

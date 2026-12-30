@@ -1,6 +1,6 @@
 // FrontEnd/screens/business/BusinessDashboard.js
 // Overview dashboard — stats + quick links.
-import React, { useEffect, useState, useContext, useCallback } from "react";
+import React, { useEffect, useState, useContext, useCallback, useMemo } from "react";
 import {
   View, Text, StyleSheet, ScrollView,
   TouchableOpacity, ActivityIndicator, RefreshControl,
@@ -9,8 +9,11 @@ import { Ionicons }   from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
 import { api }        from "../../services/api";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
+import { useThemedColors } from "../../context/ThemeContext";
 
 export default function BusinessDashboard({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const { user, setUser } = useContext(AuthContext);
 
   const [stats,      setStats]      = useState(null);
@@ -165,6 +168,8 @@ export default function BusinessDashboard({ navigation }) {
 }
 
 function StatCard({ icon, iconBg, iconColor, label, value, badge, onPress }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   return (
     <TouchableOpacity style={styles.statCard} onPress={onPress} activeOpacity={0.8}>
       <View style={[styles.statIcon, { backgroundColor: iconBg }]}>
@@ -182,6 +187,8 @@ function StatCard({ icon, iconBg, iconColor, label, value, badge, onPress }) {
 }
 
 function ActionRow({ icon, title, subtitle, badge, onPress, last }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   return (
     <TouchableOpacity
       style={[styles.actionRow, !last && styles.actionRowBorder]}
@@ -203,7 +210,7 @@ function ActionRow({ icon, title, subtitle, badge, onPress, last }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   center:  { flex: 1 },
   container: { flex: 1, backgroundColor: COLORS.background },
   content:   { padding: SPACING.md, paddingBottom: 40 },

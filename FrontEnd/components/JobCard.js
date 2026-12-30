@@ -111,8 +111,8 @@ export default function JobCard({ item, onWhy }) {
         ) : null}
         {job?.salary_range ? (
           <View style={[styles.chip, styles.chipCoral]}>
-            <Ionicons name="cash-outline" size={12} color={COLORS.accent} />
-            <Text style={[styles.chipText, { color: COLORS.accent }]}>{job.salary_range}</Text>
+            <Ionicons name="cash-outline" size={12} color={COLORS.accentText} />
+            <Text style={[styles.chipText, { color: COLORS.accentText }]}>{job.salary_range}</Text>
           </View>
         ) : null}
       </View>
@@ -149,7 +149,7 @@ export default function JobCard({ item, onWhy }) {
         </View>
         <View style={styles.hintSide}>
           <Text style={styles.hintApply}>Apply</Text>
-          <Ionicons name="arrow-forward" size={14} color={COLORS.accent} />
+          <Ionicons name="arrow-forward" size={14} color={COLORS.accentText} />
         </View>
       </View>
     </View>
@@ -248,5 +248,5 @@ const makeStyles = (COLORS) => StyleSheet.create({
   },
   hintSide:  { flexDirection: "row", alignItems: "center", gap: 6 },
   hintSkip:  { fontSize: 13, fontWeight: "700", color: COLORS.textMuted },
-  hintApply: { fontSize: 13, fontWeight: "800", color: COLORS.accent },
+  hintApply: { fontSize: 13, fontWeight: "800", color: COLORS.accentText },
 });

@@ -17,6 +17,7 @@ import matchesRouter      from "./routes/matches.js";
 import messagesRouter     from "./routes/messages.js";
 import questionnaireRouter from "./routes/questionnaire.js";
 import errorHandler       from "./middleware/errorHandler.js";
+import { serveAvatar }    from "./middleware/upload.js";
 
 dotenv.config();
 
@@ -73,6 +74,8 @@ app.use(express.urlencoded({ extended: false, limit: "1mb" }));
 
 // ─── Static uploads (local disk fallback) ─────────────────────────────────────
 app.use("/uploads", express.static("uploads"));
+// Profile photos stored in the private R2 bucket (see serveAvatar)
+app.get("/media/avatars/:file", serveAvatar);
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
 app.use("/auth",       authRouter);

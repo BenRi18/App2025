@@ -1,7 +1,7 @@
 // FrontEnd/screens/shared/ProfileScreen.js
 // Shared profile screen for both "user" and "business" roles.
 // Fetches /auth/me, displays role-appropriate fields.
-import React, { useEffect, useContext } from "react";
+import React, { useEffect, useContext, useMemo } from "react";
 import {
   View, Text, StyleSheet, ActivityIndicator,
   TouchableOpacity, ScrollView, Alert, Image,
@@ -10,8 +10,12 @@ import { Ionicons }   from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
 import { api, API_URL } from "../../services/api";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
+import { useThemedColors } from "../../context/ThemeContext";
+import { avatarUrl as photoUrl } from "../../utils/format";
 
 export default function ProfileScreen({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const { role, user, setUser, logout, loading: authLoading } = useContext(AuthContext);
   const [pageLoading, setPageLoading] = React.useState(!user);
   const [error,       setError]       = React.useState(null);
@@ -51,9 +55,7 @@ export default function ProfileScreen({ navigation }) {
   const initials    = displayName
     ? displayName.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2)
     : "?";
-  const avatarUrl   = user?.avatar_path
-    ? `${API_URL}/${user.avatar_path.replace(/^\/+/, "")}`
-    : null;
+  const avatarUrl   = photoUrl(user?.avatar_path);
 
   const fields = isUser
     ? [
@@ -146,7 +148,7 @@ export default function ProfileScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   center:    { flex: 1, alignItems: "center", justifyContent: "center" },
   errorText: { color: COLORS.danger, marginTop: SPACING.sm, fontSize: 14 },
 

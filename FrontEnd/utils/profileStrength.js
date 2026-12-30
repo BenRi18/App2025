@@ -15,6 +15,8 @@ export const PROFILE_STEPS = [
     done: (u) => !!u?.avatar_path },
   { key: "experience", label: "Add your experience",    icon: "ribbon-outline",
     done: (u) => !!u?.experience_level },
+  { key: "languages",  label: "Add the languages you speak", icon: "language-outline",
+    done: (u) => (u?.languages?.length ?? 0) > 0 },
 ];
 
 /** { value: 0..1, next: first unfinished step | null, done, total } */

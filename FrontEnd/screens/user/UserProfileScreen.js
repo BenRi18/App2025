@@ -112,7 +112,7 @@ export default function UserProfileScreen({ navigation }) {
         <Ionicons name="alert-circle-outline" size={48} color={COLORS.danger} />
         <Text style={styles.errorText}>{error}</Text>
         <TouchableOpacity style={styles.errorLogout} onPress={logout}>
-          <Ionicons name="log-out-outline" size={18} color="#FFF" />
+          <Ionicons name="log-out-outline" size={18} color={COLORS.onDanger} />
           <Text style={styles.errorLogoutText}>Log Out</Text>
         </TouchableOpacity>
       </View>
@@ -355,7 +355,7 @@ export default function UserProfileScreen({ navigation }) {
 
       {/* Logout */}
       <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-        <Ionicons name="log-out-outline" size={20} color="#FFF" />
+        <Ionicons name="log-out-outline" size={20} color={COLORS.onDanger} />
         <Text style={styles.logoutText}>Log Out</Text>
       </TouchableOpacity>
 
@@ -381,7 +381,7 @@ const makeStyles = (COLORS) => StyleSheet.create({
     backgroundColor: COLORS.danger, borderRadius: RADIUS.md,
     paddingHorizontal: 24, paddingVertical: 11, marginTop: SPACING.lg,
   },
-  errorLogoutText: { color: "#FFF", fontSize: 14, fontWeight: "700" },
+  errorLogoutText: { color: COLORS.onDanger, fontSize: 14, fontWeight: "700" },
 
   container: { flex: 1, backgroundColor: COLORS.background },
   content:   { padding: SPACING.lg, alignItems: "center", paddingBottom: 40 },
@@ -532,7 +532,7 @@ const makeStyles = (COLORS) => StyleSheet.create({
     paddingVertical: 14,
     ...SHADOWS.sm,
   },
-  logoutText: { color: "#FFF", fontSize: 16, fontWeight: "700" },
+  logoutText: { color: COLORS.onDanger, fontSize: 16, fontWeight: "700" },
   deleteAccountBtn:  { marginTop: SPACING.md, paddingVertical: 10 },
   deleteAccountText: { color: COLORS.danger, fontSize: 13.5, fontWeight: "600", textDecorationLine: "underline" },
 });

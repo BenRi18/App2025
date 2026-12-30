@@ -1,5 +1,5 @@
 // FrontEnd/screens/auth/ForgotPasswordScreen.js
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View, Text, TextInput, StyleSheet, TouchableOpacity,
   ActivityIndicator, SafeAreaView, KeyboardAvoidingView,
@@ -8,8 +8,11 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { API_URL } from "../../services/api";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
+import { useThemedColors } from "../../context/ThemeContext";
 
 export default function ForgotPasswordScreen({ route, navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const { role } = route.params || {};
   const [email,   setEmail]   = useState("");
   const [message, setMessage] = useState("");
@@ -121,7 +124,7 @@ export default function ForgotPasswordScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   inner:     { padding: SPACING.lg, paddingBottom: 40 },
 

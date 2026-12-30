@@ -2,7 +2,7 @@
 // Shows all matched conversations for both job-seekers and businesses.
 // Backend returns: { id, other_party: { id, name, avatar }, unread_count,
 //                   last_message, last_message_at, unread_user, unread_business }
-import React, { useEffect, useState, useContext, useCallback } from "react";
+import React, { useEffect, useState, useContext, useCallback, useMemo } from "react";
 import {
   View, FlatList, Text, StyleSheet, TouchableOpacity,
   ActivityIndicator, RefreshControl,
@@ -10,6 +10,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../../services/api";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
+import { useThemedColors } from "../../context/ThemeContext";
 
 function timeAgo(dateStr) {
   if (!dateStr) return "";
@@ -29,6 +30,8 @@ function getInitials(name = "") {
 }
 
 export default function MatchesScreen({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const [matches,    setMatches]    = useState([]);
   const [loading,    setLoading]    = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -128,7 +131,7 @@ export default function MatchesScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   center: { flex: 1 },
   list:   { flexGrow: 1, backgroundColor: COLORS.background },
 

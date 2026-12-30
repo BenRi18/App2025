@@ -105,7 +105,7 @@ export default function Celebration({ trigger, message, icon = "checkmark-circle
           ]}
         >
           <Ionicons name={icon} size={16} color={C.accent} />
-          <Text style={styles.pillText} numberOfLines={2}>{message}</Text>
+          <Text style={[styles.pillText, { color: C.background }]} numberOfLines={2}>{message}</Text>
         </Animated.View>
       ) : null}
     </View>

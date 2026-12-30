@@ -52,7 +52,7 @@ export default function StatusStepper({ steps }) {
   const C = useThemedColors();
 
   const dot = (s) => {
-    if (s.state === "done")    return { bg: C.primary, border: C.primary, icon: "checkmark", fg: "#FFF" };
+    if (s.state === "done")    return { bg: C.primary, border: C.primary, icon: "checkmark", fg: C.onPrimary };
     if (s.state === "current") return { bg: C.card,    border: C.accent,  icon: null,        fg: C.accent };
     if (s.state === "stopped") return { bg: C.border,  border: C.border,  icon: "close",     fg: C.textMuted };
     return { bg: C.card, border: C.border, icon: null, fg: C.textMuted };
@@ -76,7 +76,7 @@ export default function StatusStepper({ steps }) {
             <Text
               style={[
                 styles.label,
-                { color: s.state === "todo" ? C.textMuted : s.state === "current" ? C.accent : C.textSecondary },
+                { color: s.state === "todo" ? C.textMuted : s.state === "current" ? C.accentText : C.textSecondary },
                 s.state === "current" && styles.labelBold,
               ]}
               numberOfLines={1}

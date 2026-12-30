@@ -1,7 +1,7 @@
 // FrontEnd/screens/business/BusinessMessagesScreen.js
 // Business inbox: one row per conversation with a matched candidate,
 // sorted by most recent activity, with unread badges.
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import {
   View, FlatList, Text, StyleSheet, TouchableOpacity,
   ActivityIndicator, RefreshControl, Image,
@@ -13,8 +13,12 @@ import { timeAgo, getInitials, avatarUrl } from "../../utils/format";
 import ErrorState from "../../components/ErrorState";
 import { describeError } from "../../utils/errors";
 import { COLORS, SPACING } from "../../theme";
+import { useThemedColors } from "../../context/ThemeContext";
+import { SkeletonRows } from "../../components/Skeleton";
 
 export default function BusinessMessagesScreen({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const [convos,     setConvos]     = useState([]);
   const [loading,    setLoading]    = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -91,7 +95,7 @@ export default function BusinessMessagesScreen({ navigation }) {
   };
 
   if (loading) {
-    return <ActivityIndicator size="large" color={COLORS.primary} style={styles.center} />;
+    return <View style={{ flex: 1, backgroundColor: COLORS.background }}><SkeletonRows count={6} avatar="round" /></View>;
   }
 
   return (
@@ -127,7 +131,7 @@ export default function BusinessMessagesScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   center: { flex: 1 },
   list:   { flexGrow: 1, backgroundColor: COLORS.background },
 

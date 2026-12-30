@@ -1,10 +1,13 @@
 // FrontEnd/components/BusinessCard.js
-import React from "react";
+import React, { useMemo } from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../theme";
+import { useThemedColors } from "../context/ThemeContext";
 
 export default function BusinessCard({ business }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const initials = business.business_name
     ? business.business_name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2)
     : "??";
@@ -72,6 +75,8 @@ export default function BusinessCard({ business }) {
 }
 
 function DetailRow({ icon, value, lines = 1 }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   if (!value) return null;
   return (
     <View style={styles.detailRow}>
@@ -81,7 +86,7 @@ function DetailRow({ icon, value, lines = 1 }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   card: {
     backgroundColor: COLORS.card,
     borderRadius:    RADIUS.lg,

@@ -11,7 +11,7 @@ import { RADIUS } from "../theme";
  */
 export default function StatTile({ icon, value, label, tone = "primary", onPress }) {
   const C = useThemedColors();
-  const fg = tone === "accent" ? C.accent : tone === "success" ? C.success : C.primary;
+  const fg = tone === "accent" ? C.accentText : tone === "success" ? C.success : C.primary;
   const bg = tone === "accent" ? C.accentLight : tone === "success" ? C.successLight : C.primaryLight;
   const Wrap = onPress ? TouchableOpacity : View;
 

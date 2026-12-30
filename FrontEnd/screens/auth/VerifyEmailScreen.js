@@ -1,7 +1,7 @@
 // FrontEnd/screens/auth/VerifyEmailScreen.js
 // Shown after registration when email verification is required.
 // Also reachable via deep-link: myapp://verify-email?token=XXX&email=YYY&role=ZZZ
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   View, Text, StyleSheet, TouchableOpacity,
   ActivityIndicator, SafeAreaView, ScrollView,
@@ -9,8 +9,11 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { API_URL } from "../../services/api";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
+import { useThemedColors } from "../../context/ThemeContext";
 
 export default function VerifyEmailScreen({ route, navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const { email = "", role = "", token = "" } = route.params || {};
 
   const [status,   setStatus]   = useState("idle");   // idle | verifying | success | error
@@ -184,7 +187,7 @@ export default function VerifyEmailScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   inner:     { padding: SPACING.lg, paddingBottom: 40, alignItems: "center" },
 

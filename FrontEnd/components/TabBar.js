@@ -51,7 +51,7 @@ function TabItem({ label, icon, focused, badge, onPress, onLongPress, a11yLabel,
         <TabIcon name={icon} active={focused} color={tint} accent={C.accent} cutout={C.card} size={ICON} />
         {badge != null ? (
           <View style={[styles.badge, { backgroundColor: C.accent, borderColor: C.card }]}>
-            <Text style={styles.badgeText} numberOfLines={1}>{badge}</Text>
+            <Text style={[styles.badgeText, { color: C.onAccent }]} numberOfLines={1}>{badge}</Text>
           </View>
         ) : null}
       </View>

@@ -11,17 +11,25 @@ import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
 import { api, API_URL } from "../../services/api";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
+import { useThemedColors } from "../../context/ThemeContext";
+import BloomAvatar from "../../components/BloomAvatar";
+import { avatarUrl } from "../../utils/format";
+import { SkeletonRows } from "../../components/Skeleton";
 
-const STATUS_CONFIG = {
+// A function of the palette so the chips follow light/dark mode
+const statusConfig = (COLORS) => ({
   applied:     { label: "Applied",     bg: COLORS.primaryLight, text: COLORS.primary },
   viewed:      { label: "Viewed",      bg: COLORS.warningLight, text: COLORS.warning },
   shortlisted: { label: "Shortlisted", bg: COLORS.successLight, text: COLORS.success },
   rejected:    { label: "Rejected",    bg: COLORS.dangerLight,  text: COLORS.danger  },
-  hired:       { label: "Hired! 🎉",   bg: "#D1FAE5",           text: "#065F46"       },
-};
+  hired:       { label: "Hired! 🎉",   bg: COLORS.successLight, text: COLORS.success },
+});
 
 function StatusBadge({ status }) {
-  const cfg = STATUS_CONFIG[status] ?? STATUS_CONFIG.applied;
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
+  const config = statusConfig(COLORS);
+  const cfg = config[status] ?? config.applied;
   return (
     <View style={[styles.badge, { backgroundColor: cfg.bg }]}>
       <Text style={[styles.badgeText, { color: cfg.text }]}>{cfg.label}</Text>
@@ -30,6 +38,8 @@ function StatusBadge({ status }) {
 }
 
 export default function ApplicantsScreen({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const [applicants, setApplicants] = useState([]);
   const [loading,    setLoading]    = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -150,11 +160,7 @@ export default function ApplicantsScreen({ navigation }) {
       <View style={styles.card}>
         {/* Header */}
         <View style={styles.cardHeader}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              {item.name?.charAt(0)?.toUpperCase() ?? "?"}
-            </Text>
-          </View>
+          <BloomAvatar traits={item.traits} name={item.name} photoUri={avatarUrl(item.avatar_path)} size={48} />
           <View style={styles.headerText}>
             <Text style={styles.name}>{item.name}</Text>
             {item.age ? <Text style={styles.meta}>Age {item.age}</Text> : null}
@@ -167,11 +173,11 @@ export default function ApplicantsScreen({ navigation }) {
               item.fit_score >= 50 ? styles.fitMid  : styles.fitLow,
             ]}>
               <Ionicons name="flash" size={11}
-                color={item.fit_score >= 75 ? COLORS.success :
+                color={item.fit_score >= 75 ? COLORS.successText :
                        item.fit_score >= 50 ? COLORS.primary : COLORS.textMuted} />
               <Text style={[
                 styles.fitBadgeText,
-                { color: item.fit_score >= 75 ? COLORS.success :
+                { color: item.fit_score >= 75 ? COLORS.successText :
                          item.fit_score >= 50 ? COLORS.primary : COLORS.textMuted },
               ]}>{item.fit_score}%</Text>
             </View>
@@ -250,9 +256,9 @@ export default function ApplicantsScreen({ navigation }) {
             disabled={isActing}
           >
             {isActing
-              ? <ActivityIndicator size="small" color="#FFF" />
+              ? <ActivityIndicator size="small" color={COLORS.onSuccess} />
               : <>
-                  <Ionicons name="heart-outline" size={18} color="#FFF" />
+                  <Ionicons name="heart-outline" size={18} color={COLORS.onSuccess} />
                   <Text style={styles.likeBtnText}>Like</Text>
                 </>}
           </TouchableOpacity>
@@ -269,7 +275,7 @@ export default function ApplicantsScreen({ navigation }) {
   };
 
   if (loading) {
-    return <ActivityIndicator size="large" color={COLORS.primary} style={styles.center} />;
+    return <View style={{ flex: 1, backgroundColor: COLORS.background }}><SkeletonRows count={4} avatar="round" /></View>;
   }
 
   return (
@@ -321,6 +327,8 @@ export default function ApplicantsScreen({ navigation }) {
 }
 
 function DetailRow({ icon, value }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   if (!value) return null;
   return (
     <View style={styles.detailRow}>
@@ -330,7 +338,7 @@ function DetailRow({ icon, value }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   center:     { flex: 1 },
   list:       { padding: SPACING.md, flexGrow: 1, backgroundColor: COLORS.background },
   listHeader: {
@@ -436,7 +444,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   statusChipActive:     (s) => {
-    const cfg = STATUS_CONFIG[s];
+    const cfg = statusConfig(COLORS)[s];
     return { backgroundColor: cfg?.bg ?? COLORS.primaryLight, borderColor: cfg?.text ?? COLORS.primary };
   },
   statusChipText:       { fontSize: 12, color: COLORS.textSecondary, fontWeight: "500" },
@@ -456,7 +464,7 @@ const styles = StyleSheet.create({
   },
   decisionBtnDisabled: { opacity: 0.5 },
   passBtnText: { color: COLORS.danger,  fontSize: 14, fontWeight: "700" },
-  likeBtnText: { color: "#FFF",         fontSize: 14, fontWeight: "700" },
+  likeBtnText: { color: COLORS.onSuccess,         fontSize: 14, fontWeight: "700" },
 
   date: { fontSize: 12, color: COLORS.textMuted },
 

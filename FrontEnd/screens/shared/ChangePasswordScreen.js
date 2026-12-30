@@ -1,6 +1,6 @@
 // FrontEnd/screens/shared/ChangePasswordScreen.js
 // Authenticated password change: PUT /auth/password
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import {
   View, Text, TextInput, StyleSheet, TouchableOpacity,
   ActivityIndicator, SafeAreaView, KeyboardAvoidingView,
@@ -9,8 +9,11 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../../services/api";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
+import { useThemedColors } from "../../context/ThemeContext";
 
 export default function ChangePasswordScreen({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   // Cancel the scheduled navigation if the screen unmounts first
   const navTimer = useRef(null);
   useEffect(() => () => clearTimeout(navTimer.current), []);
@@ -170,7 +173,7 @@ export default function ChangePasswordScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   inner:     { padding: SPACING.lg, paddingBottom: 40 },
 

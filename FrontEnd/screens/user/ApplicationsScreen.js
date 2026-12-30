@@ -90,7 +90,7 @@ export default function ApplicationsScreen({ navigation }) {
               partnerName: item.business?.business_name ?? "Chat",
             })}
           >
-            <Ionicons name="chatbubble-ellipses-outline" size={15} color="#FFF" />
+            <Ionicons name="chatbubble-ellipses-outline" size={15} color={COLORS.onAccent} />
             <Text style={styles.chatBtnText}>Open chat</Text>
           </TouchableOpacity>
         ) : null}
@@ -231,11 +231,11 @@ const makeStyles = (COLORS) => StyleSheet.create({
   },
   segBtnOn:       { backgroundColor: COLORS.primary },
   segText:        { fontSize: 12, fontWeight: "800", color: COLORS.textSecondary },
-  segTextOn:      { color: "#FFF" },
+  segTextOn:      { color: COLORS.onPrimary },
   segCount:       { minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, backgroundColor: COLORS.primaryLight, alignItems: "center", justifyContent: "center" },
   segCountOn:     { backgroundColor: "rgba(255,255,255,0.25)" },
   segCountText:   { fontSize: 10, fontWeight: "900", color: COLORS.primary },
-  segCountTextOn: { color: "#FFF" },
+  segCountTextOn: { color: COLORS.onPrimary },
   filterEmpty:    { textAlign: "center", color: COLORS.textMuted, fontSize: 13.5, fontWeight: "600", paddingTop: SPACING.xl },
 
   savedBlock: {
@@ -267,7 +267,7 @@ const makeStyles = (COLORS) => StyleSheet.create({
     backgroundColor: COLORS.primary,
     alignItems: "center", justifyContent: "center",
   },
-  monogramText: { color: "#FFF", fontSize: 16, fontWeight: "800" },
+  monogramText: { color: COLORS.onPrimary, fontSize: 16, fontWeight: "800" },
 
   jobTitle: { fontSize: 15.5, fontWeight: "800", color: COLORS.textPrimary },
   bizLine:  { fontSize: 13, color: COLORS.textSecondary, marginTop: 1 },
@@ -286,7 +286,7 @@ const makeStyles = (COLORS) => StyleSheet.create({
     paddingVertical: 10,
     marginTop:       SPACING.md,
   },
-  chatBtnText: { color: "#FFF", fontSize: 13.5, fontWeight: "700" },
+  chatBtnText: { color: COLORS.onAccent, fontSize: 13.5, fontWeight: "700" },
 
   empty:     { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: SPACING.xl, paddingTop: 60 },
   emptyIcon: {
@@ -301,5 +301,5 @@ const makeStyles = (COLORS) => StyleSheet.create({
     backgroundColor: COLORS.primary, borderRadius: RADIUS.full,
     paddingHorizontal: 26, paddingVertical: 11, marginTop: SPACING.lg,
   },
-  emptyBtnText: { color: "#FFF", fontSize: 14, fontWeight: "700" },
+  emptyBtnText: { color: COLORS.onPrimary, fontSize: 14, fontWeight: "700" },
 });

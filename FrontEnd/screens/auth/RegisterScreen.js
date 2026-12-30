@@ -36,9 +36,7 @@
 //    availability · travel              salary_range · job_description
 //    industry (multi-select)            + Terms checkbox
 
-import React, {
-  useState, useContext, useRef, useCallback,
-} from "react";
+import React, { useState, useContext, useRef, useCallback, useMemo } from "react";
 import {
   View, Text, TextInput, StyleSheet, TouchableOpacity,
   ActivityIndicator, SafeAreaView, KeyboardAvoidingView,
@@ -54,6 +52,7 @@ import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
 
 import { API_URL } from "../../config";
 import { fileFormData } from "../../services/api";
+import { useThemedColors } from "../../context/ThemeContext";
 const TOTAL_STEPS = 3;
 
 // RFC 5322–inspired regex — covers virtually all valid email addresses
@@ -114,7 +113,7 @@ function getPasswordStrength(pw) {
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   inner:     { padding: SPACING.lg, paddingBottom: 56 },
 
@@ -241,7 +240,7 @@ const styles = StyleSheet.create({
   placeholderText: { color: COLORS.textMuted, fontSize: 13, fontStyle: "italic", flex: 1, lineHeight: 20 },
 });
 
-const chipStyles = StyleSheet.create({
+const makeChipStyles = (COLORS) => StyleSheet.create({
   row:            { flexDirection: "row", flexWrap: "wrap", gap: SPACING.sm, marginBottom: SPACING.md },
   chip:           { paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm, borderRadius: RADIUS.full, borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.card },
   chipActive:     { borderColor: COLORS.primary, backgroundColor: COLORS.primaryLight },
@@ -253,6 +252,9 @@ const chipStyles = StyleSheet.create({
 
 /** Multi or single-select pill chip row. */
 function ChipSelector({ label, options, value, onSelect, multi = false }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
+  const chipStyles = useMemo(() => makeChipStyles(COLORS), [COLORS]);
   const isActive = (v) =>
     multi ? (Array.isArray(value) && value.includes(v)) : value === v;
 
@@ -285,6 +287,8 @@ function ChipSelector({ label, options, value, onSelect, multi = false }) {
 
 /** Labelled text input with red-border + message error display. */
 function Field({ label, multiline, error, onBlur, ...props }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   return (
     <>
       <Text style={styles.label}>{label}</Text>
@@ -304,6 +308,8 @@ function Field({ label, multiline, error, onBlur, ...props }) {
 
 /** Password field with show/hide toggle, error display, and optional strength bar. */
 function PasswordField({ label, showPassword, onToggle, error, strength, onBlur, ...props }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const s = strength;
   return (
     <>
@@ -365,6 +371,8 @@ const STEP_META = {
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function RegisterScreen({ route, navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const { role } = route.params || {};
 
   const [step, setStep]                       = useState(1);

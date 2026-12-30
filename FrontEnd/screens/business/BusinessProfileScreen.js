@@ -1,6 +1,6 @@
 // FrontEnd/screens/business/BusinessProfileScreen.js
 // Business profile: company details, edit/change-password actions, logout.
-import React, { useEffect, useContext } from "react";
+import React, { useEffect, useContext, useMemo } from "react";
 import {
   View, Text, StyleSheet, ActivityIndicator,
   TouchableOpacity, ScrollView, Alert, Image,
@@ -12,8 +12,12 @@ import { api }         from "../../services/api";
 import { getInitials, avatarUrl } from "../../utils/format";
 import DeleteAccountModal from "../../components/DeleteAccountModal";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
+import { useThemedColors } from "../../context/ThemeContext";
+import AppearanceSwitch from "../../components/AppearanceSwitch";
 
 export default function BusinessProfileScreen({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const { user, setUser, logout, loading: authLoading } = useContext(AuthContext);
   const [pageLoading, setPageLoading] = React.useState(!user);
   const [error,       setError]       = React.useState(null);
@@ -80,7 +84,7 @@ export default function BusinessProfileScreen({ navigation }) {
         <Ionicons name="alert-circle-outline" size={48} color={COLORS.danger} />
         <Text style={styles.errorText}>{error}</Text>
         <TouchableOpacity style={styles.errorLogout} onPress={logout}>
-          <Ionicons name="log-out-outline" size={18} color="#FFF" />
+          <Ionicons name="log-out-outline" size={18} color={COLORS.onDanger} />
           <Text style={styles.errorLogoutText}>Log Out</Text>
         </TouchableOpacity>
       </View>
@@ -176,9 +180,13 @@ export default function BusinessProfileScreen({ navigation }) {
         </TouchableOpacity>
       </View>
 
+      {/* Light / dark */}
+      <Text style={styles.modeLabel}>APPEARANCE</Text>
+      <AppearanceSwitch style={styles.modeSwitch} />
+
       {/* Logout */}
       <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-        <Ionicons name="log-out-outline" size={20} color="#FFF" />
+        <Ionicons name="log-out-outline" size={20} color={COLORS.onDanger} />
         <Text style={styles.logoutText}>Log Out</Text>
       </TouchableOpacity>
 
@@ -196,7 +204,9 @@ export default function BusinessProfileScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
+  modeLabel:  { fontSize: 11, letterSpacing: 1.1, fontWeight: "700", color: COLORS.textMuted, marginBottom: SPACING.sm, marginTop: SPACING.sm },
+  modeSwitch: { marginBottom: SPACING.lg },
   center:    { flex: 1, alignItems: "center", justifyContent: "center" },
   errorText: { color: COLORS.danger, marginTop: SPACING.sm, fontSize: 14 },
   errorLogout: {
@@ -204,7 +214,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.danger, borderRadius: RADIUS.md,
     paddingHorizontal: 24, paddingVertical: 11, marginTop: SPACING.lg,
   },
-  errorLogoutText: { color: "#FFF", fontSize: 14, fontWeight: "700" },
+  errorLogoutText: { color: COLORS.onDanger, fontSize: 14, fontWeight: "700" },
 
   container: { flex: 1, backgroundColor: COLORS.background },
   content:   { padding: SPACING.lg, alignItems: "center", paddingBottom: 40 },
@@ -306,7 +316,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     ...SHADOWS.sm,
   },
-  logoutText: { color: "#FFF", fontSize: 16, fontWeight: "700" },
+  logoutText: { color: COLORS.onDanger, fontSize: 16, fontWeight: "700" },
   deleteAccountBtn:  { marginTop: SPACING.md, paddingVertical: 10 },
   deleteAccountText: { color: COLORS.danger, fontSize: 13.5, fontWeight: "600", textDecorationLine: "underline" },
 });

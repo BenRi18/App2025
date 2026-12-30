@@ -1,7 +1,7 @@
 // FrontEnd/screens/business/BusinessMatchesScreen.js
 // Business matches: every candidate the business has mutually matched with.
 // Card layout focused on the candidate; conversations live in the Messages tab.
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import {
   View, FlatList, Text, StyleSheet, TouchableOpacity,
   ActivityIndicator, RefreshControl, Image,
@@ -13,8 +13,12 @@ import { timeAgo, getInitials, avatarUrl } from "../../utils/format";
 import ErrorState from "../../components/ErrorState";
 import { describeError } from "../../utils/errors";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
+import { useThemedColors } from "../../context/ThemeContext";
+import { SkeletonRows } from "../../components/Skeleton";
 
 export default function BusinessMatchesScreen({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const [matches,    setMatches]    = useState([]);
   const [loading,    setLoading]    = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -80,7 +84,7 @@ export default function BusinessMatchesScreen({ navigation }) {
   };
 
   if (loading) {
-    return <ActivityIndicator size="large" color={COLORS.primary} style={styles.center} />;
+    return <View style={{ flex: 1, backgroundColor: COLORS.background }}><SkeletonRows count={5} avatar="round" /></View>;
   }
 
   return (
@@ -121,7 +125,7 @@ export default function BusinessMatchesScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   center: { flex: 1 },
   list:   { flexGrow: 1, padding: SPACING.md, backgroundColor: COLORS.background },
 

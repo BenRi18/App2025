@@ -25,7 +25,7 @@ export const COLORS = {
   // Ink with sea depth
   textPrimary:   '#17282A',
   textSecondary: '#4E6467',
-  textMuted:     '#93A6A6',
+  textMuted:     '#6E8384',   // was #93A6A6 — 2.4:1 on sand; this reads at 3.7:1+
 
   border:        '#EAE2D6',   // warm sand hairline
 

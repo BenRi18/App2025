@@ -1,7 +1,7 @@
 // FrontEnd/components/DeleteAccountModal.js
 // Password-confirmed permanent account deletion. Required by the app stores
 // for any app that lets users create an account. Used by both profile screens.
-import React, { useState, useContext } from "react";
+import React, { useState, useContext, useMemo } from "react";
 import {
   Modal, View, Text, TextInput, TouchableOpacity,
   StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform,
@@ -10,8 +10,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../context/AuthContext";
 import { api } from "../services/api";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../theme";
+import { useThemedColors } from "../context/ThemeContext";
 
 export default function DeleteAccountModal({ visible, onClose, role }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const { logout } = useContext(AuthContext);
   const [password, setPassword] = useState("");
   const [busy,     setBusy]     = useState(false);
@@ -85,7 +88,7 @@ export default function DeleteAccountModal({ visible, onClose, role }) {
             activeOpacity={0.85}
           >
             {busy
-              ? <ActivityIndicator color="#FFF" size="small" />
+              ? <ActivityIndicator color={COLORS.onDanger} size="small" />
               : <Text style={styles.deleteBtnText}>Delete my account permanently</Text>}
           </TouchableOpacity>
 
@@ -98,7 +101,7 @@ export default function DeleteAccountModal({ visible, onClose, role }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(23, 40, 42, 0.6)",
@@ -131,7 +134,7 @@ const styles = StyleSheet.create({
     width: "100%", backgroundColor: COLORS.danger, borderRadius: RADIUS.sm,
     paddingVertical: 13, alignItems: "center", marginTop: SPACING.xs,
   },
-  deleteBtnText: { color: "#FFF", fontSize: 14.5, fontWeight: "700" },
+  deleteBtnText: { color: COLORS.onDanger, fontSize: 14.5, fontWeight: "700" },
   cancelBtn:     { paddingVertical: 12, marginTop: 2 },
   cancelBtnText: { color: COLORS.textSecondary, fontSize: 14.5, fontWeight: "600" },
 });

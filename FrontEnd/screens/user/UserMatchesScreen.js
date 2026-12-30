@@ -2,7 +2,7 @@
 // Job-seeker matches: every business the user has mutually matched with.
 // Celebratory card layout — this screen is about the match itself;
 // conversations live in the Messages tab.
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import {
   View, FlatList, Text, StyleSheet, TouchableOpacity,
   ActivityIndicator, RefreshControl, Image,
@@ -14,8 +14,11 @@ import { timeAgo, getInitials, avatarUrl } from "../../utils/format";
 import ErrorState from "../../components/ErrorState";
 import { describeError } from "../../utils/errors";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
+import { useThemedColors } from "../../context/ThemeContext";
 
 export default function UserMatchesScreen({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const [matches,    setMatches]    = useState([]);
   const [loading,    setLoading]    = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -122,7 +125,7 @@ export default function UserMatchesScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   center: { flex: 1 },
   list:   { flexGrow: 1, padding: SPACING.md, backgroundColor: COLORS.background },
 

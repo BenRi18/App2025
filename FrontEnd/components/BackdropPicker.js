@@ -2,14 +2,17 @@
 // Browsable backdrop chooser for the job posting form. Grouped by category
 // for orientation, but every backdrop is selectable from anywhere — a beach
 // bar can take a "trades" backdrop if that's the feel they want.
-import React from "react";
+import React, { useMemo } from "react";
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import JobBackdrop from "./JobBackdrop";
 import { BACKDROPS, BACKDROP_CATEGORIES, getBackdrop } from "../constants/backdrops";
 import { COLORS, SPACING, RADIUS } from "../theme";
+import { useThemedColors } from "../context/ThemeContext";
 
 function Swatch({ bd, selected, onPress }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   return (
     <TouchableOpacity
       style={[styles.swatch, { backgroundColor: bd.bg }, selected && styles.swatchOn]}
@@ -30,6 +33,8 @@ function Swatch({ bd, selected, onPress }) {
 }
 
 export default function BackdropPicker({ value, onChange }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const current = getBackdrop(value);
 
   return (
@@ -66,7 +71,7 @@ export default function BackdropPicker({ value, onChange }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   preview: {
     height:         96,
     borderRadius:   RADIUS.md,
@@ -96,7 +101,7 @@ const styles = StyleSheet.create({
   tick: {
     position: "absolute", top: 3, right: 3,
     width: 16, height: 16, borderRadius: 8,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: COLORS.card,
     alignItems: "center", justifyContent: "center",
   },
 });

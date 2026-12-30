@@ -2,7 +2,7 @@
 // Full-screen onboarding checklist shown instead of the main tabs until the
 // account has all required information. Re-checks whenever the screen regains
 // focus (i.e. when the user comes back from EditProfile or the quiz).
-import React, { useState, useCallback, useContext } from "react";
+import React, { useState, useCallback, useContext, useMemo } from "react";
 import {
   View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView,
 } from "react-native";
@@ -12,8 +12,11 @@ import { AuthContext } from "../context/AuthContext";
 import { api } from "../services/api";
 import { missingRequirements, USER_REQUIREMENTS, BUSINESS_REQUIREMENTS } from "../utils/profileRequirements";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../theme";
+import { useThemedColors } from "../context/ThemeContext";
 
 export default function RequirementsScreen({ role, onComplete }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const navigation = useNavigation();
   const { setUser } = useContext(AuthContext);
   const [account, setAccount] = useState(null);
@@ -105,7 +108,7 @@ export default function RequirementsScreen({ role, onComplete }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   center:    { flex: 1 },
   container: { flex: 1, backgroundColor: COLORS.background },
   content:   { padding: SPACING.lg, alignItems: "center", paddingTop: 60, paddingBottom: 40 },

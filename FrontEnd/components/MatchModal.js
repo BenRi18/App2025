@@ -11,15 +11,14 @@ import Celebration from "./Celebration";
 import { API_URL } from "../services/api";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../theme";
 import { useThemedColors } from "../context/ThemeContext";
+import { avatarUrl } from "../utils/format";
 
 function initials(name = "") {
   return name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2) || "?";
 }
 
-function toUrl(path) {
-  if (!path) return null;
-  return path.startsWith("http") ? path : `${API_URL}/${path.replace(/^\/+/, "")}`;
-}
+// Same photo-link rules as everywhere else (private R2 photos go via the API)
+const toUrl = avatarUrl;
 
 function Avatar({ name, avatar, style }) {
   const COLORS = useThemedColors();
@@ -64,7 +63,7 @@ export default function MatchModal({ match, onMessage, onDismiss }) {
           <View style={styles.avatarRow}>
             <Avatar name={match.user?.name}     avatar={match.user?.avatar} />
             <View style={styles.heartCircle}>
-              <Ionicons name="heart" size={22} color="#FFF" />
+              <Ionicons name="heart" size={22} color={COLORS.onAccent} />
             </View>
             <Avatar name={match.business?.name} avatar={match.business?.avatar} />
           </View>
@@ -83,7 +82,7 @@ export default function MatchModal({ match, onMessage, onDismiss }) {
           ) : null}
 
           <TouchableOpacity style={styles.primaryBtn} onPress={onMessage} activeOpacity={0.85}>
-            <Ionicons name="chatbubble-ellipses" size={17} color="#FFF" />
+            <Ionicons name="chatbubble-ellipses" size={17} color={COLORS.onAccent} />
             <Text style={styles.primaryBtnText}>Send a Message</Text>
           </TouchableOpacity>
 
@@ -115,7 +114,7 @@ const makeStyles = (COLORS) => StyleSheet.create({
     ...SHADOWS.lg,
   },
 
-  title: { fontSize: 28, fontWeight: "900", letterSpacing: -0.5, color: COLORS.accent, marginBottom: SPACING.lg },
+  title: { fontSize: 28, fontWeight: "900", letterSpacing: -0.5, color: COLORS.accentText, marginBottom: SPACING.lg },
 
   avatarRow: { flexDirection: "row", alignItems: "center", marginBottom: SPACING.md },
   avatar: {
@@ -171,7 +170,7 @@ const makeStyles = (COLORS) => StyleSheet.create({
     width:           "100%",
     marginBottom:    SPACING.sm,
   },
-  primaryBtnText: { color: "#FFF", fontSize: 15, fontWeight: "700" },
+  primaryBtnText: { color: COLORS.onAccent, fontSize: 15, fontWeight: "700" },
 
   secondaryBtn:     { paddingVertical: 10 },
   secondaryBtnText: { color: COLORS.textSecondary, fontSize: 14, fontWeight: "600" },

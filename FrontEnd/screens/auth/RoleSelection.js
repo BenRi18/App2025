@@ -7,12 +7,13 @@
 //
 // The hero is a tilted stack of job cards in real backdrop colours — it says
 // "swipe through jobs" before a single word is read.
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useMemo } from "react";
 import {
   View, Text, StyleSheet, TouchableOpacity, SafeAreaView, Animated, Easing,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, SPACING, RADIUS, SHADOWS, TYPE } from "../../theme";
+import { useThemedColors } from "../../context/ThemeContext";
 
 // Three cards from the backdrop library, back to front
 const STACK = [
@@ -22,6 +23,8 @@ const STACK = [
 ];
 
 function HeroCard({ card, index, anim }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const depth = STACK.length - 1 - index;   // 0 = front
   const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [18, 0] });
 
@@ -58,6 +61,8 @@ function HeroCard({ card, index, anim }) {
 }
 
 export default function RoleSelection({ navigation }) {
+  const COLORS = useThemedColors();
+  const styles = useMemo(() => makeStyles(COLORS), [COLORS]);
   const anims = useRef(STACK.map(() => new Animated.Value(0))).current;
 
   useEffect(() => {
@@ -141,7 +146,7 @@ export default function RoleSelection({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   content:   { flex: 1, paddingHorizontal: SPACING.lg, paddingTop: SPACING.lg },
 
@@ -169,7 +174,7 @@ const styles = StyleSheet.create({
 
   // ── Identity ──────────────────────────────────────────────────────────────
   copy:    { marginBottom: SPACING.xl },
-  eyebrow: { ...TYPE.eyebrow },
+  eyebrow: { ...TYPE.eyebrow, color: COLORS.primary },
   appName: {
     fontSize:      42,
     fontWeight:    "900",

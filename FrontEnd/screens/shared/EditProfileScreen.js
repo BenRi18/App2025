@@ -12,14 +12,20 @@ import { AuthContext }  from "../../context/AuthContext";
 import { api, API_URL, fileFormData } from "../../services/api";
 import { COLORS, SPACING, RADIUS, SHADOWS } from "../../theme";
 import { useThemedColors } from "../../context/ThemeContext";
+import LanguagePicker from "../../components/LanguagePicker";
+import { avatarUrl as photoUrl } from "../../utils/format";
 
 const USER_FIELDS = [
   { key: "name",          label: "Full Name",        keyboard: "default",       placeholder: "e.g. John Doe" },
   { key: "age",           label: "Age",              keyboard: "numeric",       placeholder: "e.g. 25", numeric: true },
   { key: "phone_number",  label: "Phone",            keyboard: "phone-pad",     placeholder: "+44 7700 900000" },
   { key: "location",      label: "Location",         keyboard: "default",       placeholder: "e.g. London" },
-  { key: "work_type",     label: "Work Type",        keyboard: "default",       placeholder: "full-time / part-time / casual" },
-  { key: "experience_level", label: "Experience",   keyboard: "default",       placeholder: "no-experience / some-experience / experienced" },
+  // These two only accept fixed values server-side — typed text was rejected,
+  // so they're tap-to-choose now
+  { key: "work_type",     label: "Work Type", options: [
+      ["full-time", "Full-time"], ["part-time", "Part-time"], ["casual", "Casual"], ["any", "Any"] ] },
+  { key: "experience_level", label: "Experience", options: [
+      ["no-experience", "None yet"], ["some-experience", "Some"], ["experienced", "Experienced"], ["expert", "Expert"] ] },
 ];
 
 const BUSINESS_FIELDS = [
@@ -42,6 +48,7 @@ export default function EditProfileScreen({ navigation }) {
   const fields = role === "user" ? USER_FIELDS : BUSINESS_FIELDS;
 
   const [form,    setForm]    = useState({});
+  const [languages, setLanguages] = useState([]);
   const [avatar,  setAvatar]  = useState(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -55,6 +62,7 @@ export default function EditProfileScreen({ navigation }) {
       initial[key] = user[key] != null ? String(user[key]) : "";
     });
     setForm(initial);
+    setLanguages(Array.isArray(user.languages) ? user.languages : []);
   }, [user]);
 
   const set = (key, val) => setForm(f => ({ ...f, [key]: val }));
@@ -86,6 +94,7 @@ export default function EditProfileScreen({ navigation }) {
         }
       });
 
+      if (role === "user") payload.languages = languages;
       const res  = await api.put("/auth/me", payload);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Failed to save profile");
@@ -109,8 +118,7 @@ export default function EditProfileScreen({ navigation }) {
     }
   };
 
-  const avatarUrl = avatar?.uri
-    ?? (user?.avatar_path ? `${API_URL}/${user.avatar_path.replace(/^\/+/, "")}` : null);
+  const avatarUrl = avatar?.uri ?? photoUrl(user?.avatar_path);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -145,7 +153,28 @@ export default function EditProfileScreen({ navigation }) {
           <Text style={styles.avatarHint}>Tap to change photo</Text>
 
           {/* Fields */}
-          {fields.map(({ key, label, keyboard, placeholder, multiline }) => (
+          {fields.map(({ key, label, keyboard, placeholder, multiline, options }) => options ? (
+            <View key={key} style={styles.optBlock}>
+              <Text style={styles.label}>{label}</Text>
+              <View style={styles.optRow}>
+                {options.map(([v, l]) => {
+                  const on = form[key] === v;
+                  return (
+                    <TouchableOpacity
+                      key={v}
+                      style={[styles.opt, on && styles.optOn]}
+                      onPress={() => set(key, on ? "" : v)}
+                      activeOpacity={0.8}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                    >
+                      <Text style={[styles.optText, on && styles.optTextOn]}>{l}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          ) : (
             <View key={key}>
               <Text style={styles.label}>{label}</Text>
               <TextInput
@@ -161,6 +190,14 @@ export default function EditProfileScreen({ navigation }) {
               />
             </View>
           ))}
+
+          {role === "user" ? (
+            <View style={styles.optBlock}>
+              <Text style={styles.label}>Languages you speak</Text>
+              <Text style={styles.optHint}>Many jobs here need a second language — this helps match you.</Text>
+              <LanguagePicker value={languages} onChange={setLanguages} />
+            </View>
+          ) : null}
 
           {/* Error / success */}
           {message ? (
@@ -194,6 +231,16 @@ export default function EditProfileScreen({ navigation }) {
 }
 
 const makeStyles = (COLORS) => StyleSheet.create({
+  optBlock:  { marginBottom: SPACING.md },
+  optRow:    { flexDirection: "row", flexWrap: "wrap", gap: SPACING.sm },
+  opt: {
+    paddingHorizontal: 14, paddingVertical: 8, borderRadius: RADIUS.full,
+    borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.card,
+  },
+  optOn:     { borderColor: COLORS.primary, backgroundColor: COLORS.primaryLight },
+  optText:   { fontSize: 13.5, fontWeight: "600", color: COLORS.textSecondary },
+  optTextOn: { color: COLORS.primary, fontWeight: "800" },
+  optHint:   { fontSize: 12.5, color: COLORS.textMuted, marginTop: -2, marginBottom: SPACING.sm },
   container: { flex: 1, backgroundColor: COLORS.background },
   inner:     { padding: SPACING.lg, paddingBottom: 40 },
 
