@@ -58,6 +58,9 @@ async function request(endpoint, options = {}, isRetry = false) {
       signal:  controller.signal,
     });
   } catch (err) {
+    // TEMPORARY diagnostics — shows the real transport error in Metro.
+    console.warn("🔴 Request failed:", options.method ?? "GET", `${API_URL}${endpoint}`,
+                 "|", err?.name, "|", err?.message);
     // Normalize transport failures so callers can tell them apart from a
     // server that answered with an error status.
     const e = new Error(
@@ -114,6 +117,10 @@ export const api = {
 // Never set Content-Type yourself for FormData either — the platform must add
 // the multipart boundary, and a hand-written header has none.
 export function cvFormData(asset) {
+  // TEMPORARY diagnostics — what the picker actually handed us
+  console.log("📄 CV picked:", JSON.stringify({
+    uri: asset.uri, name: asset.name, size: asset.size, mimeType: asset.mimeType,
+  }));
   const fd = new FormData();
   fd.append("cv", {
     uri:  asset.uri,
