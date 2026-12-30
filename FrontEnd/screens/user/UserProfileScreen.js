@@ -9,7 +9,7 @@ import { Ionicons }    from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import { Platform } from "react-native";
 import { AuthContext } from "../../context/AuthContext";
-import { api, API_URL } from "../../services/api";
+import { api, API_URL, cvFormData } from "../../services/api";
 import { avatarUrl } from "../../utils/format";
 import DeleteAccountModal from "../../components/DeleteAccountModal";
 import TraitBloom, { traitArchetype } from "../../components/TraitBloom";
@@ -38,22 +38,8 @@ export default function UserProfileScreen({ navigation }) {
   const uploadCV = async () => {
     const result = await DocumentPicker.getDocumentAsync({ type: "application/pdf" });
     if (result.canceled || !result.assets?.length) return;
-    const uri = result.assets[0].uri;
-    const formData = new FormData();
-    formData.append("cv", {
-      uri: Platform.OS === "ios" ? uri.replace("file://", "") : uri,
-      type: "application/pdf",
-      name: "cv.pdf",
-    });
     try {
-      const res = await fetch(`${API_URL}/auth/me/cv`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "multipart/form-data",
-        },
-        body: formData,
-      });
+      const res = await api.upload("/auth/me/cv", cvFormData(result.assets[0]));
       if (res.ok) {
         const data = await res.json();
         setUser({ ...user, cv_path: data.cv_path });
@@ -62,8 +48,10 @@ export default function UserProfileScreen({ navigation }) {
         const data = await res.json().catch(() => ({}));
         Alert.alert("Upload failed", data.error ?? "Couldn't save your CV.");
       }
-    } catch {
-      Alert.alert("Network problem", "Couldn't reach the server.");
+    } catch (err) {
+      Alert.alert("Network problem", err?.sessionExpired
+        ? "Your session has expired. Please log in again."
+        : err?.message ?? "Couldn't reach the server.");
     }
   };
 

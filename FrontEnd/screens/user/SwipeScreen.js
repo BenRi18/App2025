@@ -17,6 +17,7 @@ import WhyModal from "../../components/WhyModal";
 import { AuthContext } from "../../context/AuthContext";
 import { COLORS, SPACING, RADIUS, SHADOWS, TYPE } from "../../theme";
 import { API_URL } from "../../config";
+import { api, cvFormData } from "../../services/api";
 
 function greeting() {
   const h = new Date().getHours();
@@ -135,22 +136,8 @@ export default function SwipeScreen({ navigation }) {
     const result = await DocumentPicker.getDocumentAsync({ type: "application/pdf" });
     if (result.canceled || !result.assets?.length) return;
 
-    const uri = result.assets[0].uri;
-    const formData = new FormData();
-    formData.append("cv", {
-      uri: Platform.OS === "ios" ? uri.replace("file://", "") : uri,
-      type: "application/pdf",
-      name: "cv.pdf",
-    });
     try {
-      const res = await fetch(`${API_URL}/auth/me/cv`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "multipart/form-data",
-        },
-        body: formData,
-      });
+      const res = await api.upload("/auth/me/cv", cvFormData(result.assets[0]));
       if (res.ok) {
         setHasCV(true);
         Alert.alert("CV saved", "Your CV is stored on your profile and will be used for every application. You can replace or remove it anytime from your Profile.");
@@ -158,8 +145,10 @@ export default function SwipeScreen({ navigation }) {
         const data = await res.json().catch(() => ({}));
         Alert.alert("Upload failed", data.error ?? "Couldn't save your CV. Please try again.");
       }
-    } catch {
-      Alert.alert("Network problem", "Couldn't reach the server to save your CV.");
+    } catch (err) {
+      Alert.alert("Network problem", err?.sessionExpired
+        ? "Your session has expired. Please log in again."
+        : err?.message ?? "Couldn't reach the server to save your CV.");
     }
   };
 

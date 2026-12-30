@@ -95,6 +95,9 @@ export const api = {
     method: "POST",
     body:   body instanceof FormData ? body : JSON.stringify(body),
   }),
+  // File uploads get longer than the usual 20s: a CV over a phone connection,
+  // or a Render instance waking from sleep, can easily take that long.
+  upload: (path, formData) => request(path, { method: "POST", body: formData, timeout: 60000 }),
   put:    (path, body) => request(path, { method: "PUT",    body: JSON.stringify(body) }),
   patch:  (path, body) => request(path, { method: "PATCH",  body: JSON.stringify(body) }),
   // DELETE can carry a body — account deletion sends the password confirmation
@@ -103,6 +106,22 @@ export const api = {
     ...(body !== undefined && { body: JSON.stringify(body) }),
   }),
 };
+
+// ─── CV form data from a DocumentPicker asset ─────────────────────────────────
+// Keep the picker's URI exactly as given: stripping "file://" (an old iOS
+// workaround) leaves the native networking layer unable to read the file, and
+// the request fails before it leaves the phone ("Network request failed").
+// Never set Content-Type yourself for FormData either — the platform must add
+// the multipart boundary, and a hand-written header has none.
+export function cvFormData(asset) {
+  const fd = new FormData();
+  fd.append("cv", {
+    uri:  asset.uri,
+    name: asset.name || "cv.pdf",
+    type: asset.mimeType || "application/pdf",
+  });
+  return fd;
+}
 
 // ─── JSON shorthand — throws on non-2xx ───────────────────────────────────────
 export async function apiFetch(path, options = {}) {
